@@ -1,0 +1,70 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint (shell, polkit policy, privilege boundary)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y shellcheck libxml2-utils
+      - name: tests/lint.sh
+        run: sh tests/lint.sh
+
+  syntax-15-1:
+    name: compile check against FreeBSD 15.1 headers (Linux, gcc -fsyntax-only)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache FreeBSD releng/15.1 sparse checkout
+        uses: actions/cache@v4
+        with:
+          path: ~/fbsd-work/freebsd-src
+          key: freebsd-releng-15.1-sparse-v2
+      - name: Refresh cached checkout
+        run: |
+          if [ -d ~/fbsd-work/freebsd-src/.git ]; then
+            git -C ~/fbsd-work/freebsd-src pull -q --depth 1 || true
+          fi
+      - name: tests/syntax-15.1.sh
+        run: |
+          mkdir -p ~/fbsd-work
+          WORK=$HOME/fbsd-work sh tests/syntax-15.1.sh
+
+  freebsd-15-1:
+    name: build.sh on FreeBSD 15.1 (VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    needs: [lint, syntax-15-1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build in a FreeBSD 15.1 VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "15.1"
+          usesh: true
+          run: |
+            set -eu
+            uname -a
+            # /usr/src for the running release; the module builds against it.
+            if [ ! -f /usr/src/sys/conf/newvers.sh ]; then
+              fetch -o /tmp/src.txz \
+                https://download.freebsd.org/releases/amd64/15.1-RELEASE/src.txz
+              tar -C / -xf /tmp/src.txz
+            fi
+            # A configured (not built) GENERIC objdir supplies opt_*.h.
+            mkdir -p /tmp/kobj
+            (cd /usr/src/sys/amd64/conf && config -d /tmp/kobj GENERIC)
+            test -f /tmp/kobj/opt_global.h
+            cd "$GITHUB_WORKSPACE"
+            KERNBUILDDIR=/tmp/kobj sh build.sh
+            # Never loads the module; checks symbols, linkage, helper args.
+            sh tests/freebsd/check-stage.sh

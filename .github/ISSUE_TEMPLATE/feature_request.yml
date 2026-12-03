@@ -1,0 +1,37 @@
+name: Feature request
+description: Track a user need and discuss a proposed capability.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Describe the need and desired outcome. This is a discussion starter, not a promise that the feature will be implemented."
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+      description: Who needs this, and what are they trying to accomplish?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome and workflow
+      description: What should the user be able to do from start to finish?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and related work
+      description: What workarounds or similar applications have you considered?
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Data, permissions, security, and accessibility
+      description: What data or privileges might be involved? What keyboard, screen reader, theme, or scaling needs matter? It is fine to say you are unsure.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions that would show the request is complete. Include important error, cancellation, and recovery cases where relevant.

@@ -1,0 +1,25 @@
+.include <src.opts.mk>
+
+.PATH: ${.CURDIR}/${MACHINE_CPUARCH}
+
+PROG=	bhyvectl
+SRCS=	bhyvectl.c
+PACKAGE=	bhyve
+
+.include "${MACHINE_CPUARCH}/Makefile.inc"
+
+MAN=	bhyvectl.8
+
+LIBADD=	vmmapi util nv
+
+CFLAGS+= -I${SRCTOP}/include -I${SRCTOP}/lib/libvmmapi -I${SRCTOP}/sys -I${.CURDIR} -I${SRCTOP}/sys/amd64/vmm
+
+.if ${MK_BHYVE_SNAPSHOT} != "no"
+CFLAGS+= -DBHYVE_SNAPSHOT
+
+# usr.sbin/bhyve/snapshot.h needs ucl header
+CFLAGS+= -I${SRCTOP}/contrib/libucl/include
+.endif
+CFLAGS+= -I${SRCTOP}/usr.sbin/bhyve
+
+.include <bsd.prog.mk>

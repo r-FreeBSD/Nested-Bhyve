@@ -13,3 +13,7 @@
 # Editor and OS files
 .DS_Store
 *.swp
+
+# FreeBSD build outputs
+/obj/
+/stage/

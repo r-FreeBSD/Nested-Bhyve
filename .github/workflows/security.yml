@@ -1,0 +1,104 @@
+name: security
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  invariants:
+    name: privilege boundary, security fixes, scope (tests/lint.sh)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck libxml2-utils
+      - name: tests/lint.sh
+        run: sh tests/lint.sh
+      - name: install.sh does not follow symlinks when changing modes
+        run: |
+          ! grep -nE '^[^#]*chmod [0-7]{3} ' install.sh
+
+  semgrep:
+    name: semgrep (C)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: semgrep scan
+        run: |
+          semgrep scan --config p/c --config p/secrets --sarif \
+            --output semgrep.sarif --metrics=off \
+            src/sys/amd64/vmm src/sys/dev/vmm src/lib/libvmmapi load \
+            src/usr.sbin/bhyve src/usr.sbin/bhyvectl || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+
+  flawfinder:
+    name: flawfinder (C)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --user flawfinder
+      - name: flawfinder
+        run: |
+          ~/.local/bin/flawfinder --sarif --minlevel=3 \
+            src/sys/amd64/vmm src/sys/dev/vmm src/lib/libvmmapi load \
+            > flawfinder.sarif
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flawfinder-sarif
+          path: flawfinder.sarif
+
+  cppcheck:
+    name: cppcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cppcheck
+      # The root helper is small userland code: any finding fails the job.
+      - name: cppcheck root helper (strict)
+        run: |
+          cppcheck --enable=warning,portability --inline-suppr --quiet \
+            --error-exitcode=1 -D__FreeBSD__=15 -D__amd64__ \
+            --suppress=missingIncludeSystem load/nested-vmm-load.c
+      # Kernel files are checked without the kernel headers, so findings are
+      # reported for review, not treated as failures.
+      - name: cppcheck nested VMX (report only)
+        run: |
+          cppcheck --enable=warning,portability --inline-suppr --quiet \
+            -D_KERNEL -D__FreeBSD__=15 -D__amd64__ \
+            --suppress=missingIncludeSystem --suppress=unknownMacro \
+            src/sys/amd64/vmm/intel/vmx_nested.c \
+            src/sys/amd64/vmm/intel/vmx_vept.c \
+            src/sys/dev/vmm/vmm_dev.c 2>&1 | tee cppcheck.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cppcheck
+          path: cppcheck.txt
+
+  secrets:
+    name: secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source /repo --no-banner --redact --exit-code 1

@@ -23,6 +23,12 @@ I sorgenti sono i file del VMX annidato più i file di `vmm`, `libvmmapi`, `bhyv
 
 **Uso previsto:** la configurazione obiettivo è un host FreeBSD reale che esegue un guest FreeBSD esterno, il quale avvia a sua volta il proprio guest bhyve. Il primo guest annidato è stato avviato nel nostro test FreeBSD virtualizzato; quindi ci si aspetta che questa configurazione funzioni su un host FreeBSD compatibile con hardware reale, ma non è ancora stata verificata lì. L’ulteriore tentativo L3 non rientra nel risultato atteso e resta non verificato: nel test ha causato il crash del kernel del guest. Sono richiesti Intel VT-x, EPT e unrestricted guest.
 
+## Origine e ambito
+
+Questo lavoro è partito dal codice per bhyve annidato pubblicato da Marietto2008. Il repository collegato [bhyve-nested-strumenti](https://github.com/Marietto2008/bhyve-nested-strumenti) contiene soprattutto strumenti di riproduzione e documentazione; le sue note sulla provenienza indicano come riferimento del codice del kernel e di bhyve il ramo complementare [`freebsd-src` `vmm-nested-16`](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), al commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83).
+
+Quel codice era rivolto a uno snapshot di sviluppo di FreeBSD `main` con `__FreeBSD_version` 1600028, descritto come 16-CURRENT. Non era una versione ufficiale FreeBSD 16.0. Il progetto originale comprendeva anche Windows, Hyper-V, WSL2, guest Linux e un acceleratore QEMU. Questo repository ha rimosso questi obiettivi e adattato il codice a FreeBSD 15.1-RELEASE, la [release di produzione più recente](https://www.freebsd.org/releases/) al 2026-12-03. L'ambito è limitato a FreeBSD e bhyve: un host FreeBSD e guest FreeBSD annidati. Non include l'acceleratore QEMU né i percorsi Windows, Linux o WSL2.
+
 ### Modifiche per compilare contro la 15.1
 
 L'albero era il `vmm`/bhyve della 15.1 con delle modifiche, alcune delle quali usavano interfacce presenti solo in FreeBSD più recenti. Sono state corrette:

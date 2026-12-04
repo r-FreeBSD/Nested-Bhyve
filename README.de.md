@@ -23,6 +23,12 @@ Die Quellen sind die Dateien für verschachteltes VMX sowie die Dateien aus `vmm
 
 **Erwartete Verwendung:** Ziel ist ein echter FreeBSD-Host mit einem äußeren FreeBSD-Gast, der wiederum eine eigene bhyve-VM startet. Der erste verschachtelte Gast startete im virtualisierten FreeBSD-Test; daher wird erwartet, dass diese vorgesehene Konfiguration auf einem kompatiblen Bare-Metal-FreeBSD-Host funktioniert. Dort wurde sie noch nicht geprüft. Der zusätzliche L3-Versuch gehört nicht zu diesem erwarteten Ergebnis und bleibt unbestätigt; im Test stürzte der Gastkernel ab. Erforderlich sind Intel VT-x, EPT und Unrestricted Guest.
 
+## Herkunft und Umfang
+
+Diese Arbeit begann mit dem von Marietto2008 veröffentlichten Code für verschachteltes bhyve. Das verlinkte Repository [bhyve-nested-strumenti](https://github.com/Marietto2008/bhyve-nested-strumenti) enthält vor allem Reproduktionswerkzeuge und Dokumentation. Dessen Herkunftsangaben nennen den begleitenden [`freebsd-src`-Zweig `vmm-nested-16`](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), Commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), als Referenz für Kernel und bhyve.
+
+Diese Quelle zielte auf einen Entwicklungsstand von FreeBSD `main` mit `__FreeBSD_version` 1600028, bezeichnet als 16-CURRENT. Das war keine offizielle FreeBSD-16.0-Version. Das ursprüngliche Projekt behandelte außerdem Windows, Hyper-V, WSL2, Linux-Gäste und einen QEMU-Beschleuniger. Dieses Repository hat diese Ziele entfernt und den Code für FreeBSD 15.1-RELEASE angepasst, laut Stand vom 2026-12-03 die [neueste Produktionsversion](https://www.freebsd.org/releases/). Der Umfang ist ausschließlich FreeBSD und bhyve: ein FreeBSD-Host und verschachtelte FreeBSD-Gäste. QEMU sowie die Windows-, Linux- und WSL2-Pfade sind nicht enthalten.
+
 ### Änderungen, damit es gegen 15.1 baut
 
 Der Baum war das `vmm`/bhyve von 15.1 mit Änderungen, von denen einige Schnittstellen nutzten, die es nur in neueren FreeBSD-Versionen gibt. Behoben wurde:

@@ -31,7 +31,7 @@ Dateien dieses Projekts stehen unter BSD-2-Clause; siehe [`LICENSE`](LICENSE). �
 
 Diese Arbeit begann mit dem von Marietto2008 veröffentlichten Code für verschachteltes bhyve. Das verlinkte Repository [bhyve-nested-strumenti](https://github.com/Marietto2008/bhyve-nested-strumenti) enthält vor allem Reproduktionswerkzeuge und Dokumentation. Dessen Herkunftsangaben nennen den begleitenden [`freebsd-src`-Zweig `vmm-nested-16`](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), Commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), als Referenz für Kernel und bhyve.
 
-Diese Quelle zielte auf einen Entwicklungsstand von FreeBSD `main` mit `__FreeBSD_version` 1600028, bezeichnet als 16-CURRENT. Das war keine offizielle FreeBSD-16.0-Version. Das ursprüngliche Projekt behandelte außerdem Windows, Hyper-V, WSL2, Linux-Gäste und einen QEMU-Beschleuniger. Dieses Repository hat diese Ziele entfernt und den Code für FreeBSD 15.1-RELEASE angepasst, laut Stand vom 2026-12-03 die [neueste Produktionsversion](https://www.freebsd.org/releases/). Der Umfang ist ausschließlich FreeBSD und bhyve: ein FreeBSD-Host und verschachtelte FreeBSD-Gäste. QEMU sowie die Windows-, Linux- und WSL2-Pfade sind nicht enthalten.
+Diese Quelle zielte auf einen Entwicklungsstand von FreeBSD `main` mit `__FreeBSD_version` 1600028, bezeichnet als 16-CURRENT. Das war keine offizielle FreeBSD-16.0-Version. Dieses Repository passt den Code an FreeBSD 15.1-RELEASE an, laut Stand vom 2026-12-03 die [neueste Produktionsversion](https://www.freebsd.org/releases/). Der Umfang ist ausschließlich FreeBSD und bhyve: ein FreeBSD-Host und verschachtelte FreeBSD-Gäste.
 
 ### Änderungen, damit es gegen 15.1 baut
 
@@ -67,19 +67,9 @@ Der enthaltene Code ist älter als diese 15.1-Commits. Sie sind jetzt im Baum:
 - Die Zahl der VMs pro Benutzer wird im Modul gezählt, nicht in `struct uidinfo`.
 - Ablehnungen liefern eine einfache errno. Es gibt keine erweiterte Fehlerkategorie.
 
-### Entfernt
-
-- Der QEMU-Beschleunigermodus: `VM_SET_FLAGS`/`VM_GET_FLAGS`, `VM_RESET_INPLACE`, `VM_LAPIC_SET_STATE`/`GET_STATE`, `VM_LAPIC_CLEAR_IRR`, die `VM_OP_F_*`-Pfade im Kernel und die passenden libvmmapi-Aufrufe. bhyve hat sie nie benutzt. Zum Grund siehe Sicherheit.
-- Windows- und Hyper-V-Debugging: die Hyper-V-SynIC-Erfassung (`hw.vmm.vmx.diag_vec`), das Abfangen von Vektor 30 in jeder VM und die Injektionsverfolgung `hw.vmm.vmx.debug_trace` / `dbg_*`, die bei jedem VM-Eintritt feste Adressen eines Gast-Kernels verglich.
-- Die enthaltenen Quellen von e1000 (mit einem VF-Treiber für Hyper-V), mii und USB-Controllern. Keine davon wurde übersetzt.
-- Die CPUID-Hypervisor-Signatur ist wieder `bhyve bhyve `, mit der Extended Destination ID in Bit 0, wie in 15.1. Sie war `KVMKVMKVM`.
-
-Kommentare, die Windows oder Hyper-V nennen, beschreiben allgemeine VMX-Korrekturen, die mit diesem L1 gefunden wurden. Die Codepfade sind nicht Windows-spezifisch.
-
 ### Bekannte Probleme
 
 - `vmx_nested.c` und `vmx_vept.c` enthalten noch viel Diagnosecode (Rekorder, Sonden, Verstärker für erzwungene Migration), verwoben mit dem Pfad der verschachtelten Exits. Er ist standardmäßig aus, und die sysctls, die Gastzustand ausgeben, erfordern Rechte. Ihn zu entfernen braucht Tests auf einem FreeBSD-Host.
-- Die Namen einiger Diagnose-sysctls haben sich mit der Übersetzung der italienischen Bezeichner geändert (zum Beispiel heißt `vept_keep_rientro` jetzt `vept_keep_reentry`, `vept_vecchia_*` jetzt `vept_stale_*`). `hw.vmm.vmx.vept_keep`, das das Ladehilfsprogramm setzt, ist unverändert.
 
 ## Host
 
@@ -179,7 +169,6 @@ Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Fi
 ## Sicherheit
 
 - `/dev/vmmctl` ist 0660 root:vmm. Der Knoten einer VM ist 0600 und gehört dem, der sie angelegt hat. `/dev/pptN` (BAR-Zugriff aus dem Userland) ist 0600 root.
-- Der QEMU-Modus erlaubte jedem Benutzer, der einen VM-Knoten öffnen kann, eine laufende VM mit `VM_SET_FLAGS` in den QEMU-Modus zu schalten. Dieses ioctl nahm keine Sperren und gab die Kernel-Timer (vatpit, vhpet, vrtc, vpmtmr) frei, während vCPUs und andere ioctls sie noch benutzen konnten; wurde das Flag wieder gelöscht, rief der Abbau der VM `vrtc_cleanup(NULL)` auf. Beides sind Abstürze des Host-Kernels durch einen Benutzer der Gruppe `vmm`. Der Modus ist entfernt.
 - Die MSR-Ladelisten für VM-Entry und VM-Exit von L1 werden geprüft, bevor ein Wert ein MSR des Hosts erreicht. Adresse, Größe und Bereichsberechnung der Liste werden validiert, ebenso kanonische Adressen für `LSTAR`, `CSTAR` und `KGSBASE`, reservierte Bits für `TSC_AUX` und `SF_MASK` sowie gültige Speichertypen für `PAT`. Ungültige Eingaben lassen den VM-Entry wie auf echter Hardware scheitern.
 - Die Diagnose-sysctls, die Gastzustand ausgeben (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`), erfordern zum Lesen Rechte. Der Hypercall-Rekorder (`hw.vmm.vmx.nested_hcall_reg`) ist standardmäßig aus. Vor dieser Änderung war er an und für jeden lokalen Benutzer lesbar.
 - Einige Diagnosen schreiben, wenn sie eingeschaltet sind, Gastadressen in den Kernel-Nachrichtenpuffer. Mit `security.bsd.unprivileged_read_msgbuf=1` können andere Benutzer sie lesen.
@@ -190,7 +179,7 @@ Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Fi
 
 | Skript | Wo | Was |
 |---|---|---|
-| `tests/lint.sh` | überall | Shell-Syntax, shellcheck, polkit-Richtlinie, Regeln für Hilfsprogramm und pkexec, 15.1-Ersatz, die Sicherheitskorrekturen oben, Rechteprüfung bei sysctls mit Gastzustand, kein QEMU-Modus und keine enthaltenen Treiber |
+| `tests/lint.sh` | überall | Shell-Syntax, shellcheck, polkit-Richtlinie, Regeln für Hilfsprogramm und pkexec, 15.1-Ersatz, die Sicherheitskorrekturen oben, Rechteprüfung bei sysctls mit Gastzustand, keine enthaltenen Treiber |
 | `tests/syntax-15.1.sh` | Linux oder FreeBSD | `gcc -fsyntax-only` jeder Quelle gegen einen Checkout von `releng/15.1` (`FREEBSD_SRC=...`, sonst klont es einen) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, nach `build.sh` | Modulsymbole sind im laufenden Kernel auflösbar, Bibliotheken werden gefunden, Argumentprüfung des Hilfsprogramms |
 

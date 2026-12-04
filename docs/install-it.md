@@ -106,7 +106,7 @@ cd /home/TUONOME/nested-bhyve-freebsd
 sh install.sh
 ```
 
-Copia il nuovo pezzo di kernel in `/boot/kernel` e mette il nuovo bhyve in `/usr/local/nested-vmm`. Il tuo `/usr/sbin/bhyve` normale non viene toccato. Crea anche un gruppo chiamato `vmm`.
+Copia il nuovo pezzo di kernel in `/boot/modules` e mette il nuovo bhyve in `/usr/local/nested-vmm`. Il tuo `/usr/sbin/bhyve` normale non viene toccato. Crea anche un gruppo chiamato `vmm`.
 
 Aggiungiti a quel gruppo (sostituisci `TUONOME`):
 
@@ -181,7 +181,7 @@ Da root:
 
 ```sh
 kldunload vmm-restore
-rm /boot/kernel/vmm-restore.ko
+rm /boot/modules/vmm-restore.ko
 rm /usr/local/libexec/nested-vmm-load
 rm /usr/local/share/polkit-1/actions/org.nestedbhyve.load.policy
 rm -r /usr/local/nested-vmm

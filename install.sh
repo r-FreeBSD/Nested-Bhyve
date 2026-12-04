@@ -13,7 +13,7 @@ POLICY="$STAGE/share/polkit-1/actions/org.nestedbhyve.load.policy"
 BOOT=0
 
 if [ "$(id -u)" -ne 0 ]; then
-	echo "install.sh: writes /boot/kernel and the prefix from stage/PREFIX; run it as root" >&2
+	echo "install.sh: writes /boot/modules and the prefix from stage/PREFIX; run it as root" >&2
 	exit 1
 fi
 if [ "${1:-}" = "--boot" ]; then
@@ -63,12 +63,18 @@ else
 fi
 
 install -d -o root -g wheel -m 755 \
-	/boot/kernel \
+	/boot/modules \
 	/usr/local/libexec \
 	/usr/local/share/polkit-1/actions \
 	"$PREFIX/bin" \
 	"$PREFIX/lib"
-install -o root -g wheel -m 555 "$KO" /boot/kernel/vmm-restore.ko
+install -o root -g wheel -m 555 "$KO" /boot/modules/vmm-restore.ko
+# Earlier versions installed into /boot/kernel, which the loader searches
+# first and installkernel/freebsd-update replace. Drop that stale copy.
+if [ -e /boot/kernel/vmm-restore.ko ]; then
+	rm -f /boot/kernel/vmm-restore.ko
+	echo "removed old /boot/kernel/vmm-restore.ko"
+fi
 install -o root -g wheel -m 555 "$HELPER" /usr/local/libexec/nested-vmm-load
 install -o root -g wheel -m 444 "$POLICY" \
 	/usr/local/share/polkit-1/actions/org.nestedbhyve.load.policy
@@ -79,7 +85,7 @@ chown -h root:wheel "$PREFIX/lib"/libvmmapi.so*
 chmod -h 444 "$PREFIX/lib"/libvmmapi.so*
 
 echo "installed:"
-echo "  /boot/kernel/vmm-restore.ko"
+echo "  /boot/modules/vmm-restore.ko"
 echo "  /usr/local/libexec/nested-vmm-load"
 echo "  /usr/local/share/polkit-1/actions/org.nestedbhyve.load.policy"
 echo "  $PREFIX/bin/bhyve"
@@ -95,8 +101,18 @@ if [ "$BOOT" -eq 1 ]; then
 		'hw.vmm.vmx.vept_keep=1'
 	do
 		key=${line%%=*}
-		if awk -v key="$key" 'index($0, key "=") == 1 { found = 1 } END { exit found ? 0 : 1 }' "$CONF"; then
-			if awk -v line="$line" '$0 == line { found = 1 } END { exit found ? 0 : 1 }' "$CONF"; then
+		val=${line#*=}
+		# Match "key=val", "key = val" and indented forms; skip comments.
+		if cur=$(awk -v key="$key" '
+			{ l = $0; sub(/^[ \t]+/, "", l) }
+			index(l, key) == 1 {
+				r = substr(l, length(key) + 1)
+				if (r !~ /^[ \t]*=/) next
+				sub(/^[ \t]*=[ \t]*/, "", r); sub(/[ \t]*(#.*)?$/, "", r)
+				v = r; found = 1
+			}
+			END { if (found) print v; exit found ? 0 : 1 }' "$CONF"); then
+			if [ "$cur" = "$val" ]; then
 				continue
 			fi
 			echo "install.sh: $CONF already sets $key to something else; not changing it" >&2

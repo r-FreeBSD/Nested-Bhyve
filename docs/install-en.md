@@ -106,7 +106,7 @@ cd /home/YOURNAME/nested-bhyve-freebsd
 sh install.sh
 ```
 
-This copies the new kernel piece to `/boot/kernel` and puts the new bhyve in `/usr/local/nested-vmm`. Your normal `/usr/sbin/bhyve` is not touched. It also creates a group called `vmm`.
+This copies the new kernel piece to `/boot/modules` and puts the new bhyve in `/usr/local/nested-vmm`. Your normal `/usr/sbin/bhyve` is not touched. It also creates a group called `vmm`.
 
 Add yourself to that group (replace `YOURNAME`):
 
@@ -181,7 +181,7 @@ As root:
 
 ```sh
 kldunload vmm-restore
-rm /boot/kernel/vmm-restore.ko
+rm /boot/modules/vmm-restore.ko
 rm /usr/local/libexec/nested-vmm-load
 rm /usr/local/share/polkit-1/actions/org.nestedbhyve.load.policy
 rm -r /usr/local/nested-vmm

@@ -44,6 +44,8 @@ if grep -v '^[[:space:]]*#' "$ROOT/build.sh" "$ROOT/install.sh" | grep -n 'pkexe
 else
 	ok "no pkexec in build.sh/install.sh"
 fi
+grep -q '"$KO" /boot/modules/vmm-restore.ko' "$ROOT/install.sh" &&
+    ok "module installs to /boot/modules" || bad "module install path"
 grep -q 'exec pkexec "$HELPER" load' "$ROOT/load.sh" &&
     ok "load.sh runs only the helper with 'load'" || bad "load.sh pkexec line"
 

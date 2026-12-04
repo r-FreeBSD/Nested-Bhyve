@@ -110,7 +110,7 @@ Copia:
 
 | da `stage/` | a |
 |---|---|
-| `vmm-restore.ko` | `/boot/kernel/vmm-restore.ko` |
+| `vmm-restore.ko` | `/boot/modules/vmm-restore.ko` |
 | `libexec/nested-vmm-load` | `/usr/local/libexec/nested-vmm-load` |
 | `share/polkit-1/actions/org.nestedbhyve.load.policy` | `/usr/local/share/polkit-1/actions/` |
 | `bin/bhyve`, `bin/bhyvectl`, `lib/libvmmapi.so*` | il prefisso registrato in `stage/PREFIX` |
@@ -164,7 +164,7 @@ L'immagine disco e il firmware devono essere leggibili da quell'utente. Il perco
 
 ## Cosa resta da root
 
-`install.sh` è root perché scrive in `/boot/kernel` e `/usr/local`. `load.sh` è un amministratore che si autentica con polkit. Il processo dell'helper è root. Avviare il guest lo fa un utente del gruppo `vmm`.
+`install.sh` è root perché scrive in `/boot/modules` e `/usr/local`. `load.sh` è un amministratore che si autentica con polkit. Il processo dell'helper è root. Avviare il guest lo fa un utente del gruppo `vmm`.
 
 ## Sicurezza
 
@@ -173,7 +173,7 @@ L'immagine disco e il firmware devono essere leggibili da quell'utente. Il perco
 - Le liste di caricamento MSR di VM-entry e VM-exit di L1 sono controllate prima che un valore raggiunga un MSR dell'host. Vengono verificati indirizzo, dimensione e calcolo dell'intervallo della lista, oltre agli indirizzi canonici per `LSTAR`, `CSTAR` e `KGSBASE`, ai bit riservati per `TSC_AUX` e `SF_MASK`, e ai tipi di memoria validi per `PAT`. Una voce non valida fa fallire l'ingresso nella VM, come sull'hardware.
 - I sysctl diagnostici che espongono lo stato dei guest (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) richiedono privilegi per essere letti. Il registratore delle hypercall (`hw.vmm.vmx.nested_hcall_reg`) è spento per impostazione predefinita. Prima di questa modifica era acceso e leggibile da qualunque utente locale.
 - Alcune diagnostiche, se accese, stampano indirizzi dei guest nel buffer dei messaggi del kernel. Con `security.bsd.unprivileged_read_msgbuf=1` gli altri utenti possono leggerli.
-- L'utente che compila controlla cosa `install.sh` copia in `/boot/kernel`, quindi compilare richiede la stessa fiducia che installare. `install.sh` non segue i link simbolici quando cambia i permessi.
+- L'utente che compila controlla cosa `install.sh` copia in `/boot/modules`, quindi compilare richiede la stessa fiducia che installare. `install.sh` non segue i link simbolici quando cambia i permessi.
 - `vmx_vept.c` (shadow EPT) è il codice più rischioso: un errore lì corrompe la memoria del guest annidato. Non è mai stato sottoposto a fuzzing.
 
 ## Test e CI

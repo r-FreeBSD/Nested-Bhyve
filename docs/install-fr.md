@@ -159,7 +159,7 @@ kldstat | grep vmm-restore
 Il te faut une image disque avec FreeBSD (`disk.img`) et le micrologiciel UEFI (`pkg install edk2-bhyve`). En utilisateur normal :
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
@@ -169,6 +169,7 @@ Il te faut une image disque avec FreeBSD (`disk.img`) et le micrologiciel UEFI (
 
 - `-o x86.nested_virt=true` est l'interrupteur magique qui donne sa boîte à l'invité.
 - `-M` veut dire que la VM disparaît quand tu fermes bhyve. C'est le seul type qu'un utilisateur normal peut créer.
+- `-S` garde fixes les pages physiques de l'invité externe. La virtualisation imbriquée exige une mémoire verrouillée.
 
 ## Étape 10 : démarrer l'invité interne
 

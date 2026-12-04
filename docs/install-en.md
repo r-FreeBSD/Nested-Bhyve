@@ -159,7 +159,7 @@ kldstat | grep vmm-restore
 You need a disk image with FreeBSD on it (`disk.img`), and the UEFI firmware (`pkg install edk2-bhyve`). As yourself:
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
@@ -169,6 +169,7 @@ You need a disk image with FreeBSD on it (`disk.img`), and the UEFI firmware (`p
 
 - `-o x86.nested_virt=true` is the magic switch that gives the guest its own box.
 - `-M` means the VM disappears when you close bhyve. That is the only kind a normal user may create.
+- `-S` keeps the outer guest's physical memory pages fixed. Nested virtualization requires wired memory.
 
 ## Step 10: Start the inner guest
 

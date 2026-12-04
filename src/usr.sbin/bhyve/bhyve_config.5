@@ -120,7 +120,7 @@ Guest physical memory size in bytes.
 The value must be formatted as described in
 .Xr expand_number 3 .
 .It Va memory.wired Ta bool Ta false Ta
-Wire guest memory.
+Wire guest memory. Required when x86.nested_virt is enabled.
 .It Va bootrom Ta path Ta Ta
 Path to a boot ROM.
 During initialization of the guest, the contents of this file are copied into

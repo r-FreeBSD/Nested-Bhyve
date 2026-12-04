@@ -150,13 +150,15 @@ Ese comando es de root. El ayudante no descarga módulos por usted.
 El usuario debe estar en el grupo `vmm`. `-M` es el modo monitor. Un usuario sin privilegios solo puede crear una VM así, y la VM se destruye cuando bhyve termina. Use el bhyve de este árbol, no `/usr/sbin/bhyve`.
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
   -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI_CODE.fd \
   guestname
 ```
+
+`-S` fija la memoria del invitado exterior para que sus páginas físicas no cambien. La virtualización anidada requiere memoria fijada.
 
 La imagen de disco y el firmware deben poder ser leídos por ese usuario. La ruta del firmware es el archivo habitual de `edk2-bhyve`. Una jail con `allow.vmm` puede ejecutar VM normales. El VMX anidado necesita además `allow.vmm_nested`.
 
@@ -168,7 +170,7 @@ La imagen de disco y el firmware deben poder ser leídos por ese usuario. La rut
 
 - `/dev/vmmctl` es 0660 root:vmm. El nodo de una VM es 0600 y pertenece a quien la creó. `/dev/pptN` (acceso a las BAR desde el espacio de usuario) es 0600 root.
 - El modo QEMU permitía a cualquier usuario capaz de abrir el nodo de una VM pasar una VM en ejecución a modo QEMU con `VM_SET_FLAGS`. Ese ioctl no tomaba bloqueos y liberaba los temporizadores del kernel (vatpit, vhpet, vrtc, vpmtmr) mientras las vCPU y otros ioctl aún podían usarlos; al quitar de nuevo la bandera, la destrucción de la VM llamaba a `vrtc_cleanup(NULL)`. Ambos son caídas del kernel del anfitrión provocadas por un usuario del grupo `vmm`. El modo se ha eliminado.
-- Las listas de carga de MSR de VM-entry y VM-exit de L1 ahora se comprueban antes de que un valor llegue a un MSR del anfitrión: direcciones canónicas para `LSTAR`, `CSTAR` y `KGSBASE`, bits reservados para `TSC_AUX` y `SF_MASK`, tipos de memoria válidos para `PAT`. Una entrada no válida hace fallar el VM entry, como en el hardware. Antes, un L1 podía hacer que el anfitrión escribiera un `LSTAR` no canónico.
+- Las listas de carga de MSR de VM-entry y VM-exit de L1 se validan antes de que un valor llegue a un MSR del anfitrión. Se comprueban la dirección, el tamaño y el cálculo del rango de la lista, además de las direcciones canónicas para `LSTAR`, `CSTAR` y `KGSBASE`, los bits reservados para `TSC_AUX` y `SF_MASK`, y los tipos de memoria válidos para `PAT`. Una entrada no válida hace fallar la entrada a la VM, como en el hardware.
 - Los sysctl de diagnóstico que muestran el estado de los invitados (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) requieren privilegios para leerse. El registrador de hypercalls (`hw.vmm.vmx.nested_hcall_reg`) está desactivado por defecto. Antes de este cambio estaba activo y cualquier usuario local podía leerlo.
 - Algunos diagnósticos, si se activan, escriben direcciones de los invitados en el búfer de mensajes del núcleo. Con `security.bsd.unprivileged_read_msgbuf=1`, otros usuarios pueden leerlas.
 - Quien compila decide qué copia `install.sh` en `/boot/kernel`, así que compilar exige la misma confianza que instalar. `install.sh` no sigue enlaces simbólicos al cambiar permisos.

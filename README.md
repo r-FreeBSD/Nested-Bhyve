@@ -148,13 +148,15 @@ That command is root. The helper will not unload a module for you.
 The user must be in group `vmm`. `-M` is monitor mode. An unprivileged user can create a VM only that way, and the VM is destroyed when bhyve exits. Use this tree's bhyve, not `/usr/sbin/bhyve`.
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
   -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI_CODE.fd \
   guestname
 ```
+
+`-S` wires the outer guest's memory so its physical pages stay fixed. Nested virtualization requires wired guest memory.
 
 The disk image and firmware must be readable by that user. The firmware path is the usual `edk2-bhyve` file. A jail with `allow.vmm` can run ordinary VMs. Nested VMX also needs `allow.vmm_nested`.
 
@@ -166,7 +168,7 @@ The disk image and firmware must be readable by that user. The firmware path is 
 
 - `/dev/vmmctl` is 0660 root:vmm. A VM node is 0600 and owned by its creator. `/dev/pptN` (userland BAR access) is 0600 root.
 - The QEMU mode let any user who can open a VM node switch a running VM into QEMU mode with `VM_SET_FLAGS`. That ioctl took no locks and freed the in-kernel timers (vatpit, vhpet, vrtc, vpmtmr) while vCPUs and other ioctls could still use them, and clearing the flag again made VM teardown call `vrtc_cleanup(NULL)`. Both are host kernel crashes from a `vmm` group user. The mode is removed.
-- L1's VM-entry and VM-exit MSR-load lists are now checked before a value can reach a host MSR: canonical addresses for `LSTAR`, `CSTAR` and `KGSBASE`, reserved bits for `TSC_AUX` and `SF_MASK`, valid memory types for `PAT`. An invalid entry fails the VM entry, as on hardware. Before, an L1 could make the host write a non-canonical `LSTAR` directly.
+- L1's VM-entry and VM-exit MSR-load lists are checked before a value can reach a host MSR. The list address, size, and address-range arithmetic are validated, along with canonical addresses for `LSTAR`, `CSTAR` and `KGSBASE`, reserved bits for `TSC_AUX` and `SF_MASK`, and valid memory types for `PAT`. Invalid input fails VM entry, as on hardware.
 - The diagnostic sysctls that dump guest state (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) require privilege to read. The hypercall recorder (`hw.vmm.vmx.nested_hcall_reg`) is off by default. Before this change it was on and readable by any local user.
 - Some diagnostics print guest addresses to the kernel message buffer when they are turned on. If you set `security.bsd.unprivileged_read_msgbuf=1`, other users can read them.
 - The build user controls what `install.sh` copies into `/boot/kernel`, so building is as trusted as installing. `install.sh` does not follow symlinks when it changes modes.

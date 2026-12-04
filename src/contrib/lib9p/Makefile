@@ -18,7 +18,7 @@ SRCS=		pack.c \
 INCS=		lib9p.h
 CC=		clang
 CFLAGS=		-g -O0 -DL9P_DEBUG=L9P_DEBUG -DWITH_CASPER
-LIBADD=		sbuf libcasper libcap_pwd libcap_grp
+LIBADD=		sbuf casper cap_pwd cap_grp
 SUBDIR=		example
 
 cscope: .PHONY

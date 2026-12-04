@@ -4,6 +4,6 @@
 # Created by: Koine Yuusuke(koinec) <koinec@users.osdn.me>
 #
 
-'*',0xb7;	*  (0x2a)
+'*',0x7c;	*  (0x2a)
 0xffea,0x61;	Right alt
 

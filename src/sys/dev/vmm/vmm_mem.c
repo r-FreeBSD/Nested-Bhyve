@@ -205,6 +205,21 @@ vm_mem_wired(struct vm *vm, vm_paddr_t gpa)
 	return (false);
 }
 
+/* Return the allowed protections for a mapped GPA, or -1 if it is unmapped. */
+int
+vm_mem_prot(struct vm *vm, vm_paddr_t gpa)
+{
+	struct vm_mem_map *mm;
+	int i;
+
+	for (i = 0; i < VM_MAX_MEMMAPS; i++) {
+		mm = &vm_mem(vm)->mem_maps[i];
+		if (mm->len != 0 && gpa >= mm->gpa && gpa < mm->gpa + mm->len)
+			return (mm->prot);
+	}
+	return (-1);
+}
+
 uint64_t
 vm_memmap_generation(struct vm *vm)
 {

@@ -102,6 +102,8 @@ int vm_mmap_getnext(struct vm *vm, vm_paddr_t *gpa, int *segid,
 bool vm_memseg_sysmem(struct vm *vm, int ident);
 int vm_get_memseg(struct vm *vm, int ident, size_t *len, bool *sysmem,
     struct vm_object **objptr);
+/* Return the allowed protections for a mapped GPA, or -1 if unmapped. */
+int vm_mem_prot(struct vm *vm, vm_paddr_t gpa);
 vm_paddr_t vmm_sysmem_maxaddr(struct vm *vm);
 void *vm_gpa_hold(struct vcpu *vcpu, vm_paddr_t gpa, size_t len,
     int prot, void **cookie);

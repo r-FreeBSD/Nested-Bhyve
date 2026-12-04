@@ -273,6 +273,10 @@ bhyve_optparse(int argc, char **argv)
 	bhyve_cfg_warn("lpc.bootvars", "bootvars");
 	bhyve_cfg_warn("virtio_msix", "virtio.msix");
 	bhyve_cfg_warn("monitor", "monitor.enabled");
+	if (get_config_bool_default("x86.nested_virt", false) &&
+	    !get_config_bool_default("memory.wired", false))
+		errx(EX_USAGE, "x86.nested_virt requires wired guest memory; "
+		    "use -S or memory.wired=true");
 }
 
 void

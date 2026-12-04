@@ -6176,6 +6176,7 @@ nested_invept(struct vmx_vcpu *vcpu)
  *  - VEPT_OK: shadow installed, restart in L2 on the same instruction;
  *  - VEPT_MMIO: L2 touches a device emulated by L1 -> normal bhyve
  *    emulation on L1's GPA (vm_run: VM_EXITCODE_INST_EMUL);
+ *  - VEPT_HOSTDENY: EPT12 grants but L0 refuses -> fatal vCPU latch;
  *  - VEPT_VIOL / VEPT_MISCONF: reflected to L1 (reason 48 or 49). For the
  *    violation, qualification bits 5:3 are the permissions of L1's EPT,
  *    not the shadow's. The VMCS02 keeps the exit fields even after
@@ -6816,8 +6817,11 @@ nested_ept_slow(struct vmx_vcpu *vcpu)
 		atomic_add_long(&nested_ept_mmio_emulated, 1);
 		return (0);
 	}
-	if (r == VEPT_MMIO) {
+	if (r == VEPT_MMIO || r == VEPT_HOSTDENY) {
 		/*
+		 * VEPT_HOSTDENY: EPT12 grants but L0 refuses (L1 page unwired, or
+		 * its host protection forbids the access). Same fail-stop.
+		 *
 		 * #135 Phase C. EPT12 GRANTS (vmx_vept_fault has already compared the access with the permissions) but the
 		 * L1-GPA has no backing in L0 and the access is not emulatable data (table walk, bit 8 = 0; fetch; no
 		 * GLA). It used to fall into the reflection below: an INVENTED reason 48, with the qualification

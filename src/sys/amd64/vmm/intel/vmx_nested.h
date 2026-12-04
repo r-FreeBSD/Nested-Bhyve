@@ -130,6 +130,7 @@ extern u_long nested_sh_entry_after_fault;
 #define	VEPT_VIOL	1	/* EPT violation to reflect to L1 */
 #define	VEPT_MISCONF	2	/* EPT misconfiguration to reflect to L1 */
 #define	VEPT_MMIO	3	/* L1 MMIO: emulation in L0 */
+#define	VEPT_HOSTDENY	4	/* EPT12 grants, L0 refuses: fail-stop, never reflected */
 /* bits 3-6 of an EPT entry (memtype, IPAT), returned by ept12_translate in *perm */
 #define	VEPT_PERM_ATTR	(EPT_PG_MEMORY_TYPE(7) | EPT_PG_IGNORE_PAT)
 /*

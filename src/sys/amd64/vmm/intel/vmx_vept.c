@@ -2478,7 +2478,8 @@ vmx_vept_fault(struct vmx_vcpu *vcpu, uint64_t l2gpa, uint64_t qual,
 	 * SLOW PATH (vCPU FROZEN, no VMCS loaded): sleeping is allowed here
 	 * (vm_gpa_hold, malloc M_WAITOK). Outcomes: VEPT_OK shadow installed,
 	 * restart in L2; VEPT_VIOL / VEPT_MISCONF to reflect to L1; VEPT_MMIO
-	 * L1 maps L2 to one of its addresses that is not RAM.
+	 * L1 maps L2 to one of its addresses that is not RAM; VEPT_HOSTDENY
+	 * EPT12 grants but L0 refuses the L1 page (the vCPU is stopped).
 	 */
 	n->st_vept[VST_FAULT]++;
 	if (c == NULL)
@@ -2582,19 +2583,23 @@ vmx_vept_fault(struct vmx_vcpu *vcpu, uint64_t l2gpa, uint64_t qual,
 	/*
 	 * vm_gpa_hold brings the L1 page into memory if needed. Only retain its
 	 * HPA in the shadow EPT when guest memory is wired.
+	 *
+	 * EPT12 has already granted the access here, so a refusal below is
+	 * L0's, not L1's: it must never be reflected to L1 as an EPT
+	 * violation (L1 would find nothing to fix and re-enter L2 forever).
+	 * Nor is it MMIO: bhyve's device emulation would not reach the mapped
+	 * backing (a boot ROM read would return all ones). VEPT_HOSTDENY makes
+	 * the caller stop the vCPU (fail-stop).
 	 */
 	l1pagegpa = trunc_page(*l1gpa);
 	p = vept_hold(vcpu, l1pagegpa, &ck, VST_H_L1PAGE);
 	if (p != NULL) {
 		/* The shadow EPT holds this HPA beyond vm_gpa_release(). */
-		if (!vm_mem_wired(vcpu->vmx->vm, l1pagegpa)) {
-			vept_rel(vcpu, ck);
-			return (VEPT_VIOL);
-		}
-		host_prot = vm_mem_prot(vcpu->vmx->vm, l1pagegpa);
+		host_prot = vm_mem_wired(vcpu->vmx->vm, l1pagegpa) ?
+		    vm_mem_prot(vcpu->vmx->vm, l1pagegpa) : -1;
 		if (host_prot < 0) {
 			vept_rel(vcpu, ck);
-			return (VEPT_VIOL);
+			goto host_denied;
 		}
 		hpa = DMAP_TO_PHYS((vm_offset_t)p);
 		vept_rel(vcpu, ck);
@@ -2608,7 +2613,7 @@ vmx_vept_fault(struct vmx_vcpu *vcpu, uint64_t l2gpa, uint64_t qual,
 			host_perm |= EPT_PG_EXECUTE;
 		ram_perm = *perm & host_perm;
 		if ((access & ~ram_perm) != 0)
-			return (VEPT_VIOL);
+			goto host_denied;
 		/* A2: EPT12 leaf still clean -> shadow without W (memtype still
 		 * comes from the real permissions, vept_ram_attr uses *perm) */
 		ram_perm = (ad_clean_now || vv_no_w) ?
@@ -2618,6 +2623,14 @@ vmx_vept_fault(struct vmx_vcpu *vcpu, uint64_t l2gpa, uint64_t qual,
 		vept_install(n, k, l2gpa, hpa, ram_perm, vept_ram_attr(*perm));
 		return (VEPT_OK);
 	}
+	goto not_ram;
+
+host_denied:
+	if (x_vv != NULL)	/* Nothing installed: different frame */
+		vept_vv_frame(vcpu, obs->vv, x_vv, l2gpa, qual, 2, 0, *perm, eptp12);
+	return (VEPT_HOSTDENY);
+
+not_ram:
 	/*
 	 * Not RAM. There is a host page only for a passthrough BAR, and ppt
 	 * decides that (ppt_is_mmio), not EPT01: everything else is a device

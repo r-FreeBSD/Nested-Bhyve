@@ -120,7 +120,7 @@ Das kopiert:
 
 | aus `stage/` | nach |
 |---|---|
-| `vmm-restore.ko` | `/boot/kernel/vmm-restore.ko` |
+| `vmm-restore.ko` | `/boot/modules/vmm-restore.ko` |
 | `libexec/nested-vmm-load` | `/usr/local/libexec/nested-vmm-load` |
 | `share/polkit-1/actions/org.nestedbhyve.load.policy` | `/usr/local/share/polkit-1/actions/` |
 | `bin/bhyve`, `bin/bhyvectl`, `lib/libvmmapi.so*` | das in `stage/PREFIX` gespeicherte Präfix |
@@ -174,7 +174,7 @@ Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Fi
 
 ## Was weiterhin root ist
 
-`install.sh` ist root, weil es nach `/boot/kernel` und `/usr/local` schreibt. `load.sh` ist ein Administrator, der sich über polkit authentifiziert. Der Prozess des Hilfsprogramms ist root. Den Gast startet ein Benutzer der Gruppe `vmm`.
+`install.sh` ist root, weil es nach `/boot/modules` und `/usr/local` schreibt. `load.sh` ist ein Administrator, der sich über polkit authentifiziert. Der Prozess des Hilfsprogramms ist root. Den Gast startet ein Benutzer der Gruppe `vmm`.
 
 ## Sicherheit
 
@@ -183,14 +183,14 @@ Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Fi
 - Die MSR-Ladelisten für VM-Entry und VM-Exit von L1 werden geprüft, bevor ein Wert ein MSR des Hosts erreicht. Adresse, Größe und Bereichsberechnung der Liste werden validiert, ebenso kanonische Adressen für `LSTAR`, `CSTAR` und `KGSBASE`, reservierte Bits für `TSC_AUX` und `SF_MASK` sowie gültige Speichertypen für `PAT`. Ungültige Eingaben lassen den VM-Entry wie auf echter Hardware scheitern.
 - Die Diagnose-sysctls, die Gastzustand ausgeben (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`), erfordern zum Lesen Rechte. Der Hypercall-Rekorder (`hw.vmm.vmx.nested_hcall_reg`) ist standardmäßig aus. Vor dieser Änderung war er an und für jeden lokalen Benutzer lesbar.
 - Einige Diagnosen schreiben, wenn sie eingeschaltet sind, Gastadressen in den Kernel-Nachrichtenpuffer. Mit `security.bsd.unprivileged_read_msgbuf=1` können andere Benutzer sie lesen.
-- Wer baut, bestimmt, was `install.sh` nach `/boot/kernel` kopiert. Bauen erfordert daher dasselbe Vertrauen wie Installieren. `install.sh` folgt beim Ändern von Rechten keinen symbolischen Links.
+- Wer baut, bestimmt, was `install.sh` nach `/boot/modules` kopiert. Bauen erfordert daher dasselbe Vertrauen wie Installieren. `install.sh` folgt beim Ändern von Rechten keinen symbolischen Links.
 - `vmx_vept.c` (Shadow-EPT) ist der riskanteste Code: Ein Fehler dort beschädigt den Speicher des verschachtelten Gasts. Er wurde nie mit Fuzzing getestet.
 
 ## Tests und CI
 
 | Skript | Wo | Was |
 |---|---|---|
-| `tests/lint.sh` | überall | Shell-Syntax, shellcheck, polkit-Richtlinie, Regeln für Hilfsprogramm und pkexec, 15.1-Ersatz, die Sicherheitskorrekturen oben, Rechteprüfung bei sysctls mit Gastzustand, kein QEMU-Modus und keine enthaltenen Treiber, kein Italienisch in Kommentaren, Zeichenketten oder Bezeichnern |
+| `tests/lint.sh` | überall | Shell-Syntax, shellcheck, polkit-Richtlinie, Regeln für Hilfsprogramm und pkexec, 15.1-Ersatz, die Sicherheitskorrekturen oben, Rechteprüfung bei sysctls mit Gastzustand, kein QEMU-Modus und keine enthaltenen Treiber |
 | `tests/syntax-15.1.sh` | Linux oder FreeBSD | `gcc -fsyntax-only` jeder Quelle gegen einen Checkout von `releng/15.1` (`FREEBSD_SRC=...`, sonst klont es einen) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, nach `build.sh` | Modulsymbole sind im laufenden Kernel auflösbar, Bibliotheken werden gefunden, Argumentprüfung des Hilfsprogramms |
 

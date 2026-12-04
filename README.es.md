@@ -120,7 +120,7 @@ Esto copia:
 
 | desde `stage/` | a |
 |---|---|
-| `vmm-restore.ko` | `/boot/kernel/vmm-restore.ko` |
+| `vmm-restore.ko` | `/boot/modules/vmm-restore.ko` |
 | `libexec/nested-vmm-load` | `/usr/local/libexec/nested-vmm-load` |
 | `share/polkit-1/actions/org.nestedbhyve.load.policy` | `/usr/local/share/polkit-1/actions/` |
 | `bin/bhyve`, `bin/bhyvectl`, `lib/libvmmapi.so*` | el prefijo guardado en `stage/PREFIX` |
@@ -174,7 +174,7 @@ La imagen de disco y el firmware deben poder ser leídos por ese usuario. La rut
 
 ## Qué sigue siendo root
 
-`install.sh` es root porque escribe en `/boot/kernel` y en `/usr/local`. `load.sh` es un administrador que se autentica con polkit. El proceso del ayudante es root. El invitado lo arranca un usuario del grupo `vmm`.
+`install.sh` es root porque escribe en `/boot/modules` y en `/usr/local`. `load.sh` es un administrador que se autentica con polkit. El proceso del ayudante es root. El invitado lo arranca un usuario del grupo `vmm`.
 
 ## Seguridad
 
@@ -183,14 +183,14 @@ La imagen de disco y el firmware deben poder ser leídos por ese usuario. La rut
 - Las listas de carga de MSR de VM-entry y VM-exit de L1 se validan antes de que un valor llegue a un MSR del anfitrión. Se comprueban la dirección, el tamaño y el cálculo del rango de la lista, además de las direcciones canónicas para `LSTAR`, `CSTAR` y `KGSBASE`, los bits reservados para `TSC_AUX` y `SF_MASK`, y los tipos de memoria válidos para `PAT`. Una entrada no válida hace fallar la entrada a la VM, como en el hardware.
 - Los sysctl de diagnóstico que muestran el estado de los invitados (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) requieren privilegios para leerse. El registrador de hypercalls (`hw.vmm.vmx.nested_hcall_reg`) está desactivado por defecto. Antes de este cambio estaba activo y cualquier usuario local podía leerlo.
 - Algunos diagnósticos, si se activan, escriben direcciones de los invitados en el búfer de mensajes del núcleo. Con `security.bsd.unprivileged_read_msgbuf=1`, otros usuarios pueden leerlas.
-- Quien compila decide qué copia `install.sh` en `/boot/kernel`, así que compilar exige la misma confianza que instalar. `install.sh` no sigue enlaces simbólicos al cambiar permisos.
+- Quien compila decide qué copia `install.sh` en `/boot/modules`, así que compilar exige la misma confianza que instalar. `install.sh` no sigue enlaces simbólicos al cambiar permisos.
 - `vmx_vept.c` (shadow EPT) es el código más arriesgado: un error ahí corrompe la memoria del invitado anidado. Nunca se ha probado con fuzzing.
 
 ## Pruebas y CI
 
 | Script | Dónde | Qué |
 |---|---|---|
-| `tests/lint.sh` | en cualquier sitio | sintaxis de shell, shellcheck, política de polkit, reglas del ayudante y de pkexec, sustitutos 15.1, las correcciones de seguridad de arriba, comprobación de privilegios en los sysctl con estado de invitados, sin modo QEMU ni controladores incluidos, nada de italiano en comentarios, cadenas o identificadores |
+| `tests/lint.sh` | en cualquier sitio | sintaxis de shell, shellcheck, política de polkit, reglas del ayudante y de pkexec, sustitutos 15.1, las correcciones de seguridad de arriba, comprobación de privilegios en los sysctl con estado de invitados, sin modo QEMU ni controladores incluidos |
 | `tests/syntax-15.1.sh` | Linux o FreeBSD | `gcc -fsyntax-only` de cada fuente contra un checkout de `releng/15.1` (`FREEBSD_SRC=...`, o clona uno) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, después de `build.sh` | los símbolos del módulo se resuelven en el núcleo en ejecución, se encuentran las bibliotecas, manejo de argumentos del ayudante |
 

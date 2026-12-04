@@ -106,7 +106,7 @@ cd /home/TONNOM/nested-bhyve-freebsd
 sh install.sh
 ```
 
-Il copie la nouvelle pièce du noyau dans `/boot/kernel` et met le nouveau bhyve dans `/usr/local/nested-vmm`. Ton `/usr/sbin/bhyve` habituel n'est pas touché. Il crée aussi un groupe appelé `vmm`.
+Il copie la nouvelle pièce du noyau dans `/boot/modules` et met le nouveau bhyve dans `/usr/local/nested-vmm`. Ton `/usr/sbin/bhyve` habituel n'est pas touché. Il crée aussi un groupe appelé `vmm`.
 
 Ajoute-toi à ce groupe (remplace `TONNOM`) :
 
@@ -181,7 +181,7 @@ En root :
 
 ```sh
 kldunload vmm-restore
-rm /boot/kernel/vmm-restore.ko
+rm /boot/modules/vmm-restore.ko
 rm /usr/local/libexec/nested-vmm-load
 rm /usr/local/share/polkit-1/actions/org.nestedbhyve.load.policy
 rm -r /usr/local/nested-vmm

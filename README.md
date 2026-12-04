@@ -118,7 +118,7 @@ This copies:
 
 | from `stage/` | to |
 |---|---|
-| `vmm-restore.ko` | `/boot/kernel/vmm-restore.ko` |
+| `vmm-restore.ko` | `/boot/modules/vmm-restore.ko` |
 | `libexec/nested-vmm-load` | `/usr/local/libexec/nested-vmm-load` |
 | `share/polkit-1/actions/org.nestedbhyve.load.policy` | `/usr/local/share/polkit-1/actions/` |
 | `bin/bhyve`, `bin/bhyvectl`, `lib/libvmmapi.so*` | the prefix recorded in `stage/PREFIX` |
@@ -172,7 +172,7 @@ The disk image and firmware must be readable by that user. The firmware path is 
 
 ## What root still is
 
-`install.sh` is root because it writes `/boot/kernel` and `/usr/local`. `load.sh` is an administrator authenticating through polkit. The helper process is root. Starting the guest is a user in group `vmm`.
+`install.sh` is root because it writes `/boot/modules` and `/usr/local`. `load.sh` is an administrator authenticating through polkit. The helper process is root. Starting the guest is a user in group `vmm`.
 
 ## Security
 
@@ -181,14 +181,14 @@ The disk image and firmware must be readable by that user. The firmware path is 
 - L1's VM-entry and VM-exit MSR-load lists are checked before a value can reach a host MSR. The list address, size, and address-range arithmetic are validated, along with canonical addresses for `LSTAR`, `CSTAR` and `KGSBASE`, reserved bits for `TSC_AUX` and `SF_MASK`, and valid memory types for `PAT`. Invalid input fails VM entry, as on hardware.
 - The diagnostic sysctls that dump guest state (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) require privilege to read. The hypercall recorder (`hw.vmm.vmx.nested_hcall_reg`) is off by default. Before this change it was on and readable by any local user.
 - Some diagnostics print guest addresses to the kernel message buffer when they are turned on. If you set `security.bsd.unprivileged_read_msgbuf=1`, other users can read them.
-- The build user controls what `install.sh` copies into `/boot/kernel`, so building is as trusted as installing. `install.sh` does not follow symlinks when it changes modes.
+- The build user controls what `install.sh` copies into `/boot/modules`, so building is as trusted as installing. `install.sh` does not follow symlinks when it changes modes.
 - `vmx_vept.c` (shadow EPT) is the highest-risk code: a bug there corrupts nested guest memory. It has had no fuzzing.
 
 ## Tests and CI
 
 | Script | Where | What |
 |---|---|---|
-| `tests/lint.sh` | anywhere | shell syntax, shellcheck, polkit policy, helper and pkexec rules, 15.1 substitutes, the security fixes above, privilege checks on guest-state sysctls, no QEMU mode or vendored drivers, no Italian in comments, strings or identifiers |
+| `tests/lint.sh` | anywhere | shell syntax, shellcheck, polkit policy, helper and pkexec rules, 15.1 substitutes, the security fixes above, privilege checks on guest-state sysctls, no QEMU mode or vendored drivers |
 | `tests/syntax-15.1.sh` | Linux or FreeBSD | `gcc -fsyntax-only` of every source against a `releng/15.1` checkout (`FREEBSD_SRC=...`, or it clones one) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, after `build.sh` | module symbols resolve in the running kernel, libraries resolve, helper argument handling |
 

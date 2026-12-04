@@ -31,7 +31,7 @@ Les fichiers créés pour ce projet sont sous licence BSD-2-Clause ; voir [`LICE
 
 Ce travail est parti du code bhyve imbriqué publié par Marietto2008. Le dépôt lié [bhyve-nested-strumenti](https://github.com/Marietto2008/bhyve-nested-strumenti) contient surtout les outils de reproduction et la documentation ; ses notes de provenance désignent la branche complémentaire [`freebsd-src` `vmm-nested-16`](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), au commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), comme référence du code noyau et de bhyve.
 
-Cette source visait un instantané de développement de FreeBSD `main` avec `__FreeBSD_version` 1600028, appelé 16-CURRENT. Ce n’était pas une version officielle FreeBSD 16.0. Le projet d’origine couvrait aussi Windows, Hyper-V, WSL2, les invités Linux et un accélérateur QEMU. Ce dépôt a retiré ces objectifs et adapté le code à FreeBSD 15.1-RELEASE, la [version de production la plus récente](https://www.freebsd.org/releases/) au 2026-12-03. Son périmètre se limite à FreeBSD et bhyve : un hôte FreeBSD et des invités FreeBSD imbriqués. Il ne contient pas l’accélérateur QEMU ni les chemins Windows, Linux ou WSL2.
+Cette source visait un instantané de développement de FreeBSD `main` avec `__FreeBSD_version` 1600028, appelé 16-CURRENT. Ce n’était pas une version officielle FreeBSD 16.0. Ce dépôt adapte le code à FreeBSD 15.1-RELEASE, la [version de production la plus récente](https://www.freebsd.org/releases/) au 2026-12-03. Son périmètre se limite à FreeBSD et bhyve : un hôte FreeBSD et des invités FreeBSD imbriqués.
 
 ### Modifications pour compiler avec la 15.1
 
@@ -67,19 +67,9 @@ La 15.1 n'a pas certaines interfaces du noyau pour lesquelles ce code `vmm` a é
 - Le nombre de VM par utilisateur est compté dans le module, pas dans `struct uidinfo`.
 - Les refus renvoient un simple errno. Il n'y a pas de catégorie d'erreur étendue.
 
-### Retiré
-
-- Le mode accélérateur QEMU : `VM_SET_FLAGS`/`VM_GET_FLAGS`, `VM_RESET_INPLACE`, `VM_LAPIC_SET_STATE`/`GET_STATE`, `VM_LAPIC_CLEAR_IRR`, les chemins `VM_OP_F_*` du noyau et les appels libvmmapi correspondants. bhyve ne les utilisait pas. Voir Sécurité pour la raison.
-- Le débogage Windows et Hyper-V : la capture SynIC de Hyper-V (`hw.vmm.vmx.diag_vec`), l'interception du vecteur 30 sur chaque VM et le traçage des injections `hw.vmm.vmx.debug_trace` / `dbg_*`, qui comparait à chaque entrée dans la VM des adresses fixes d'un noyau invité.
-- Les sources embarquées d'e1000 (dont un pilote VF pour Hyper-V), de mii et des contrôleurs USB. Aucune n'était compilée.
-- La signature d'hyperviseur CPUID est de nouveau `bhyve bhyve `, avec l'extended destination ID au bit 0, comme dans la 15.1. Elle était `KVMKVMKVM`.
-
-Les commentaires qui citent Windows ou Hyper-V décrivent des corrections VMX génériques trouvées avec ce L1. Les chemins de code ne sont pas propres à Windows.
-
 ### Problèmes connus
 
 - `vmx_nested.c` et `vmx_vept.c` contiennent encore beaucoup de code de diagnostic (enregistreurs, sondes, amplificateurs de migration forcée), mêlé au chemin des sorties imbriquées. Il est désactivé par défaut et les sysctl qui exposent l'état des invités exigent des privilèges. Le retirer demande des essais sur un hôte FreeBSD.
-- Les noms de certains sysctl de diagnostic ont changé avec la traduction des identifiants italiens (par exemple `vept_keep_rientro` devient `vept_keep_reentry`, `vept_vecchia_*` devient `vept_stale_*`). `hw.vmm.vmx.vept_keep`, que l'assistant de chargement règle, n'a pas changé.
 
 ## Hôte
 
@@ -179,7 +169,6 @@ L'image disque et le micrologiciel doivent être lisibles par cet utilisateur. L
 ## Sécurité
 
 - `/dev/vmmctl` est en 0660 root:vmm. Le nœud d'une VM est en 0600 et appartient à son créateur. `/dev/pptN` (accès aux BAR depuis l'espace utilisateur) est en 0600 root.
-- Le mode QEMU permettait à tout utilisateur capable d'ouvrir le nœud d'une VM de passer une VM en cours d'exécution en mode QEMU avec `VM_SET_FLAGS`. Cet ioctl ne prenait aucun verrou et libérait les minuteries du noyau (vatpit, vhpet, vrtc, vpmtmr) alors que des vCPU et d'autres ioctl pouvaient encore les utiliser ; en retirant ensuite le drapeau, la destruction de la VM appelait `vrtc_cleanup(NULL)`. Ce sont deux plantages du noyau de l'hôte provoqués par un utilisateur du groupe `vmm`. Le mode est retiré.
 - Les listes de chargement de MSR de VM-entry et de VM-exit de L1 sont vérifiées avant qu'une valeur n'atteigne un MSR de l'hôte. L'adresse, la taille et le calcul de la plage sont validés, ainsi que les adresses canoniques pour `LSTAR`, `CSTAR` et `KGSBASE`, les bits réservés pour `TSC_AUX` et `SF_MASK`, et les types de mémoire valides pour `PAT`. Une entrée invalide fait échouer l'entrée en VM, comme sur le matériel.
 - Les sysctl de diagnostic qui exposent l'état des invités (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) exigent des privilèges pour être lus. L'enregistreur d'hypercalls (`hw.vmm.vmx.nested_hcall_reg`) est désactivé par défaut. Avant cette modification, il était actif et lisible par tout utilisateur local.
 - Certains diagnostics, une fois activés, écrivent des adresses des invités dans le tampon de messages du noyau. Avec `security.bsd.unprivileged_read_msgbuf=1`, les autres utilisateurs peuvent les lire.
@@ -190,7 +179,7 @@ L'image disque et le micrologiciel doivent être lisibles par cet utilisateur. L
 
 | Script | Où | Quoi |
 |---|---|---|
-| `tests/lint.sh` | partout | syntaxe shell, shellcheck, politique polkit, règles sur l'assistant et pkexec, substituts 15.1, les correctifs de sécurité ci-dessus, contrôle de privilège sur les sysctl d'état des invités, ni mode QEMU ni pilotes embarqués |
+| `tests/lint.sh` | partout | syntaxe shell, shellcheck, politique polkit, règles sur l'assistant et pkexec, substituts 15.1, les correctifs de sécurité ci-dessus, contrôle de privilège sur les sysctl d'état des invités, pas de pilotes embarqués |
 | `tests/syntax-15.1.sh` | Linux ou FreeBSD | `gcc -fsyntax-only` de chaque source avec un checkout de `releng/15.1` (`FREEBSD_SRC=...`, sinon il en clone un) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, après `build.sh` | les symboles du module se résolvent dans le noyau en cours, les bibliothèques sont trouvées, gestion des arguments de l'assistant |
 

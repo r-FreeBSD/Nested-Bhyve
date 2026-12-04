@@ -29,7 +29,7 @@ Project-authored files are licensed under BSD-2-Clause; see [`LICENSE`](LICENSE)
 
 This work started from the nested bhyve code published by Marietto2008. The linked [bhyve-nested-strumenti repository](https://github.com/Marietto2008/bhyve-nested-strumenti) is primarily its reproduction tools and documentation; its provenance notes identify the companion [`freebsd-src` `vmm-nested-16` branch](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), at commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), as the kernel/bhyve source reference.
 
-That source targeted a FreeBSD `main` development snapshot with `__FreeBSD_version` 1600028, described as 16-CURRENT. It was not an official FreeBSD 16.0 release. The original project also covered Windows, Hyper-V, WSL2, Linux guests, and a QEMU accelerator. This repository has removed those targets and adapted the code to FreeBSD 15.1-RELEASE, which was the [latest production release](https://www.freebsd.org/releases/) as of 2026-12-03. Its scope is FreeBSD and bhyve only: a FreeBSD host and FreeBSD nested guests. It does not include the QEMU accelerator or the Windows, Linux, or WSL2 paths.
+That source targeted a FreeBSD `main` development snapshot with `__FreeBSD_version` 1600028, described as 16-CURRENT. It was not an official FreeBSD 16.0 release. This repository adapts the code to FreeBSD 15.1-RELEASE, which was the [latest production release](https://www.freebsd.org/releases/) as of 2026-12-03. Its scope is FreeBSD and bhyve only: a FreeBSD host and FreeBSD nested guests.
 
 ### Changes made so it compiles against 15.1
 
@@ -65,19 +65,9 @@ The vendored code predates these 15.1 commits. They are now in the tree:
 - The per-user VM count is kept inside the module, not in `struct uidinfo`.
 - Denials return a plain errno. There is no extended error category.
 
-### Removed
-
-- The QEMU accelerator mode: `VM_SET_FLAGS`/`VM_GET_FLAGS`, `VM_RESET_INPLACE`, `VM_LAPIC_SET_STATE`/`GET_STATE`, `VM_LAPIC_CLEAR_IRR`, the `VM_OP_F_*` paths in the kernel, and the matching libvmmapi calls. bhyve never used them. See Security for why this mattered.
-- Windows and Hyper-V debugging: the Hyper-V SynIC capture (`hw.vmm.vmx.diag_vec`), the vector 30 intercept on every VM, and the `hw.vmm.vmx.debug_trace` / `dbg_*` injection tracing, which included checks against fixed guest kernel addresses on every VM entry.
-- The vendored e1000 (including a Hyper-V VF driver), mii and USB controller sources. None were compiled.
-- The CPUID hypervisor signature is `bhyve bhyve ` again, with the extended destination ID in bit 0, as in 15.1. It was `KVMKVMKVM`.
-
-Comments that name Windows or Hyper-V describe generic VMX fixes that were found with that L1. The code paths are not Windows-specific.
-
 ### Known issues
 
 - `vmx_nested.c` and `vmx_vept.c` still carry a lot of diagnostic code (recorders, probes, forced-migration amplifiers), threaded through the nested exit path. It is off by default and the sysctls that dump guest state require privilege. Removing it needs testing on a FreeBSD host.
-- Diagnostic sysctl names changed when Italian identifiers were translated (for example `vept_keep_rientro` is now `vept_keep_reentry`, `vept_vecchia_*` is now `vept_stale_*`). `hw.vmm.vmx.vept_keep`, which the load helper sets, did not change.
 
 ## Host
 
@@ -177,7 +167,6 @@ The disk image and firmware must be readable by that user. The firmware path is 
 ## Security
 
 - `/dev/vmmctl` is 0660 root:vmm. A VM node is 0600 and owned by its creator. `/dev/pptN` (userland BAR access) is 0600 root.
-- The QEMU mode let any user who can open a VM node switch a running VM into QEMU mode with `VM_SET_FLAGS`. That ioctl took no locks and freed the in-kernel timers (vatpit, vhpet, vrtc, vpmtmr) while vCPUs and other ioctls could still use them, and clearing the flag again made VM teardown call `vrtc_cleanup(NULL)`. Both are host kernel crashes from a `vmm` group user. The mode is removed.
 - L1's VM-entry and VM-exit MSR-load lists are checked before a value can reach a host MSR. The list address, size, and address-range arithmetic are validated, along with canonical addresses for `LSTAR`, `CSTAR` and `KGSBASE`, reserved bits for `TSC_AUX` and `SF_MASK`, and valid memory types for `PAT`. Invalid input fails VM entry, as on hardware.
 - The diagnostic sysctls that dump guest state (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`) require privilege to read. The hypercall recorder (`hw.vmm.vmx.nested_hcall_reg`) is off by default. Before this change it was on and readable by any local user.
 - Some diagnostics print guest addresses to the kernel message buffer when they are turned on. If you set `security.bsd.unprivileged_read_msgbuf=1`, other users can read them.
@@ -188,7 +177,7 @@ The disk image and firmware must be readable by that user. The firmware path is 
 
 | Script | Where | What |
 |---|---|---|
-| `tests/lint.sh` | anywhere | shell syntax, shellcheck, polkit policy, helper and pkexec rules, 15.1 substitutes, the security fixes above, privilege checks on guest-state sysctls, no QEMU mode or vendored drivers |
+| `tests/lint.sh` | anywhere | shell syntax, shellcheck, polkit policy, helper and pkexec rules, 15.1 substitutes, the security fixes above, privilege checks on guest-state sysctls, no vendored drivers |
 | `tests/syntax-15.1.sh` | Linux or FreeBSD | `gcc -fsyntax-only` of every source against a `releng/15.1` checkout (`FREEBSD_SRC=...`, or it clones one) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, after `build.sh` | module symbols resolve in the running kernel, libraries resolve, helper argument handling |
 

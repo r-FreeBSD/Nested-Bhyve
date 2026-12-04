@@ -2467,9 +2467,9 @@ vmx_vept_fault(struct vmx_vcpu *vcpu, uint64_t l2gpa, uint64_t qual,
 	struct vmcs12_cache *c = nested_current_cache(n);
 	struct vept_kslot *k;
 	struct vept_obs *obs = NULL;
-	uint64_t eptp12, hpa, access, ram_perm;
+	uint64_t eptp12, hpa, access, host_perm, ram_perm, l1pagegpa;
 	void *p, *ck;
-	int r;
+	int host_prot, r;
 	bool ad_clean_now = false;	/* A2: clean EPT12 leaf -> shadow without W */
 	bool vv_no_w = false;	/* Page in the set read -> shadow without W */
 	struct vept_vv_ent *x_vv = NULL;	/* Page in the set, to classify */
@@ -2580,24 +2580,39 @@ vmx_vept_fault(struct vmx_vcpu *vcpu, uint64_t l2gpa, uint64_t qual,
 			ad_clean_now = true;	/* clean leaf: shadow without W */
 	}
 	/*
-	 * Host page of the L1-GPA: vm_gpa_hold brings it into memory if needed
-	 * (pmap_extract on EPT01 used to fail for a page L1 had never touched).
-	 * Guest memory is wired: it does not move after the release.
+	 * vm_gpa_hold brings the L1 page into memory if needed. Only retain its
+	 * HPA in the shadow EPT when guest memory is wired.
 	 */
-	p = vept_hold(vcpu, *l1gpa & ~(uint64_t)PAGE_MASK, &ck, VST_H_L1PAGE);
+	l1pagegpa = trunc_page(*l1gpa);
+	p = vept_hold(vcpu, l1pagegpa, &ck, VST_H_L1PAGE);
 	if (p != NULL) {
+		/* The shadow EPT holds this HPA beyond vm_gpa_release(). */
+		if (!vm_mem_wired(vcpu->vmx->vm, l1pagegpa)) {
+			vept_rel(vcpu, ck);
+			return (VEPT_VIOL);
+		}
+		host_prot = vm_mem_prot(vcpu->vmx->vm, l1pagegpa);
+		if (host_prot < 0) {
+			vept_rel(vcpu, ck);
+			return (VEPT_VIOL);
+		}
 		hpa = DMAP_TO_PHYS((vm_offset_t)p);
 		vept_rel(vcpu, ck);
 		n->st_vept[VST_F_RAM]++;
-		/* only wired RAM leaves are kept (GPA -> HPA fixed while
-		 * the mapping exists: mapping generation) */
-		if (n->vept_keep && !vm_mem_wired(vcpu->vmx->vm,
-		    *l1gpa & ~(uint64_t)PAGE_MASK))
-			k->nokeep = true;
+		host_perm = 0;
+		if (host_prot & VM_PROT_READ)
+			host_perm |= EPT_PG_READ;
+		if (host_prot & VM_PROT_WRITE)
+			host_perm |= EPT_PG_WRITE;
+		if (host_prot & VM_PROT_EXECUTE)
+			host_perm |= EPT_PG_EXECUTE;
+		ram_perm = *perm & host_perm;
+		if ((access & ~ram_perm) != 0)
+			return (VEPT_VIOL);
 		/* A2: EPT12 leaf still clean -> shadow without W (memtype still
 		 * comes from the real permissions, vept_ram_attr uses *perm) */
 		ram_perm = (ad_clean_now || vv_no_w) ?
-		    (*perm & ~(uint64_t)EPT_PG_WRITE) : *perm;
+		    (ram_perm & ~(uint64_t)EPT_PG_WRITE) : ram_perm;
 		if (x_vv != NULL)	/* Compare frames before installing */
 			vept_vv_frame(vcpu, obs->vv, x_vv, l2gpa, qual, 0, hpa, *perm, eptp12);
 		vept_install(n, k, l2gpa, hpa, ram_perm, vept_ram_attr(*perm));

@@ -159,7 +159,7 @@ kldstat | grep vmm-restore
 Necesitas una imagen de disco con FreeBSD (`disk.img`) y el firmware UEFI (`pkg install edk2-bhyve`). Como tu usuario:
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
@@ -169,6 +169,7 @@ Necesitas una imagen de disco con FreeBSD (`disk.img`) y el firmware UEFI (`pkg 
 
 - `-o x86.nested_virt=true` es el interruptor mágico que le da al invitado su propia caja.
 - `-M` significa que la VM desaparece cuando cierras bhyve. Es el único tipo que puede crear un usuario normal.
+- `-S` mantiene fijas las páginas físicas del invitado exterior. La virtualización anidada requiere memoria fijada.
 
 ## Paso 10: arranca el invitado interno
 

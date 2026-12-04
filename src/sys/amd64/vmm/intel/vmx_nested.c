@@ -348,6 +348,7 @@ SYSCTL_ULONG(_hw_vmm_vmx, OID_AUTO, nested_hcall_eptp, CTLFLAG_RWTUN, &nested_hc
     "nested: hypercall ring only for this EPTP12 (base, 0 = all)");
 #define	HCALL_CODES	0x200
 #define	HCALL_ENTRIES	512
+#define	NESTED_MSR_MAX_ENTRIES	512
 struct hcall_entry {
 	sbintime_t	t;		/* VMCALL exit */
 	uint64_t	vmcs12, eptp12, rcx, rdx, r8, rax;
@@ -3777,10 +3778,18 @@ nested_msr_area_ok(struct vmcs12_cache *c, uint32_t addr_f, uint32_t cnt_f)
 {
 	uint64_t a = vmcs12_read_field(c, addr_f);
 	uint64_t n = vmcs12_read_field(c, cnt_f);
+	uint64_t len, last;
 
 	if (n == 0)
 		return (true);
-	return ((a & 0xf) == 0 && ((a + n * 16 - 1) >> cpu_maxphyaddr) == 0);
+	if ((a & 0xf) != 0 || n > NESTED_MSR_MAX_ENTRIES ||
+	    (a >> cpu_maxphyaddr) != 0)
+		return (false);
+	len = n * sizeof(struct msr_entry);
+	if (a > UINT64_MAX - (len - 1))
+		return (false);
+	last = a + len - 1;
+	return ((last >> cpu_maxphyaddr) == 0);
 }
 
 static int
@@ -5198,7 +5207,8 @@ nested_bitmaps_unmap(struct vmcs12_cache *c)
 }
 
 /*
- * Map a VMCS12 MSR list (SDM 24.7.2): address aligned to 16, at most 512
+ * Map a VMCS12 MSR list (SDM 24.7.2): address aligned to 16, at most
+ * NESTED_MSR_MAX_ENTRIES
  * elements, page by page (previously a single page: the 512-entry lists of
  * atomic_switch_max_msrs_test made VMLAUNCH fail).
  * 0 ok or empty list; -1 invalid.
@@ -5215,7 +5225,7 @@ nested_msr_list_map(struct vmx_vcpu *vcpu, struct vmcs12_cache *c,
 	bzero(l, sizeof(*l));
 	if (cnt == 0)
 		return (0);
-	if ((gpa & 0xf) != 0 || cnt > 512)
+	if (!nested_msr_area_ok(c, addr_f, cnt_f))
 		return (-1);
 	first = trunc_page(gpa);
 	last = trunc_page(gpa + cnt * sizeof(struct msr_entry) - 1);

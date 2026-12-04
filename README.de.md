@@ -150,13 +150,15 @@ Dieser Befehl braucht root. Das Hilfsprogramm entlädt keine Module für Sie.
 Der Benutzer muss in der Gruppe `vmm` sein. `-M` ist der Monitor-Modus. Ein Benutzer ohne Sonderrechte kann nur so eine VM anlegen, und die VM wird zerstört, wenn bhyve endet. Nutzen Sie das bhyve aus diesem Baum, nicht `/usr/sbin/bhyve`.
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
   -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI_CODE.fd \
   guestname
 ```
+
+`-S` hält den Speicher des äußeren Gasts fest, damit seine physischen Seiten stabil bleiben. Verschachtelte Virtualisierung benötigt fest verdrahteten Gastspeicher.
 
 Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Firmware-Pfad ist die übliche Datei aus `edk2-bhyve`. Eine Jail mit `allow.vmm` kann normale VMs ausführen. Verschachteltes VMX braucht zusätzlich `allow.vmm_nested`.
 
@@ -168,7 +170,7 @@ Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Fi
 
 - `/dev/vmmctl` ist 0660 root:vmm. Der Knoten einer VM ist 0600 und gehört dem, der sie angelegt hat. `/dev/pptN` (BAR-Zugriff aus dem Userland) ist 0600 root.
 - Der QEMU-Modus erlaubte jedem Benutzer, der einen VM-Knoten öffnen kann, eine laufende VM mit `VM_SET_FLAGS` in den QEMU-Modus zu schalten. Dieses ioctl nahm keine Sperren und gab die Kernel-Timer (vatpit, vhpet, vrtc, vpmtmr) frei, während vCPUs und andere ioctls sie noch benutzen konnten; wurde das Flag wieder gelöscht, rief der Abbau der VM `vrtc_cleanup(NULL)` auf. Beides sind Abstürze des Host-Kernels durch einen Benutzer der Gruppe `vmm`. Der Modus ist entfernt.
-- Die MSR-Ladelisten für VM-Entry und VM-Exit von L1 werden jetzt geprüft, bevor ein Wert ein MSR des Hosts erreicht: kanonische Adressen für `LSTAR`, `CSTAR` und `KGSBASE`, reservierte Bits für `TSC_AUX` und `SF_MASK`, gültige Speichertypen für `PAT`. Ein ungültiger Eintrag lässt den VM-Entry scheitern, wie auf der Hardware. Vorher konnte ein L1 den Host ein nicht kanonisches `LSTAR` schreiben lassen.
+- Die MSR-Ladelisten für VM-Entry und VM-Exit von L1 werden geprüft, bevor ein Wert ein MSR des Hosts erreicht. Adresse, Größe und Bereichsberechnung der Liste werden validiert, ebenso kanonische Adressen für `LSTAR`, `CSTAR` und `KGSBASE`, reservierte Bits für `TSC_AUX` und `SF_MASK` sowie gültige Speichertypen für `PAT`. Ungültige Eingaben lassen den VM-Entry wie auf echter Hardware scheitern.
 - Die Diagnose-sysctls, die Gastzustand ausgeben (`hw.vmm.vmx.nested_hcall_*`, `nested_diag_pfrec_dump`, `nested_diag_viol01`, `nested_diag_e0*`, `nested_diag_q48`), erfordern zum Lesen Rechte. Der Hypercall-Rekorder (`hw.vmm.vmx.nested_hcall_reg`) ist standardmäßig aus. Vor dieser Änderung war er an und für jeden lokalen Benutzer lesbar.
 - Einige Diagnosen schreiben, wenn sie eingeschaltet sind, Gastadressen in den Kernel-Nachrichtenpuffer. Mit `security.bsd.unprivileged_read_msgbuf=1` können andere Benutzer sie lesen.
 - Wer baut, bestimmt, was `install.sh` nach `/boot/kernel` kopiert. Bauen erfordert daher dasselbe Vertrauen wie Installieren. `install.sh` folgt beim Ändern von Rechten keinen symbolischen Links.

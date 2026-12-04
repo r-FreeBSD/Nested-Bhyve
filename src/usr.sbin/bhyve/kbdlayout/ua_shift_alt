@@ -4,6 +4,6 @@
 # Created by: Koine Yuusuke(koinec) <koinec@users.osdn.me>
 #
 
-'*',0xb7;	*  (0x2a)
+'*',0x7c;	*  (0x2a)
 0xffb5,0x71;	Keypad 5
 

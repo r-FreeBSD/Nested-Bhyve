@@ -159,7 +159,7 @@ kldstat | grep vmm-restore
 Du brauchst ein Disk-Image mit FreeBSD (`disk.img`) und die UEFI-Firmware (`pkg install edk2-bhyve`). Als du selbst:
 
 ```sh
-/usr/local/nested-vmm/bin/bhyve -M -o x86.nested_virt=true \
+/usr/local/nested-vmm/bin/bhyve -M -S -o x86.nested_virt=true \
   -c 2 -m 2G -H -s 0,hostbridge \
   -s 2,virtio-blk,/path/to/disk.img \
   -s 31,lpc -l com1,stdio \
@@ -169,6 +169,7 @@ Du brauchst ein Disk-Image mit FreeBSD (`disk.img`) und die UEFI-Firmware (`pkg 
 
 - `-o x86.nested_virt=true` ist der Zauberschalter, der dem Gast seine eigene Kiste gibt.
 - `-M` heißt, dass die VM verschwindet, wenn du bhyve schließt. Nur diese Art darf ein normaler Benutzer anlegen.
+- `-S` hält die physischen Speicherseiten des äußeren Gasts fest. Verschachtelte Virtualisierung benötigt fest verdrahteten Speicher.
 
 ## Schritt 10: Den inneren Gast starten
 

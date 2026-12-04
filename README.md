@@ -6,7 +6,11 @@ Step-by-step install guide in plain language: [🇬🇧](docs/install-en.md) · 
 
 The host is FreeBSD. It runs bhyve. The outer guest is stock FreeBSD and runs its own bhyve, which is the inner guest. The host hypervisor is `vmm-restore.ko` built from this tree. Stock `/usr/sbin/bhyve` is left in place. This tree's bhyve is installed under `/usr/local/nested-vmm`.
 
-The sources are the nested VMX files plus the `vmm`, `libvmmapi`, `bhyve`, and `bhyvectl` files they compile with. Kernel headers and `genassym.sh` come from the host's `/usr/src`. `src/COPYRIGHT` is the FreeBSD license for those sources.
+The sources are the nested VMX files plus the `vmm`, `libvmmapi`, `bhyve`, and `bhyvectl` files they compile with. Kernel headers and `genassym.sh` come from the host's `/usr/src`.
+
+## License
+
+Project-authored files are licensed under BSD-2-Clause; see [`LICENSE`](LICENSE). Imported FreeBSD files retain the notices and terms in `src/COPYRIGHT` and their file headers. The nested VMX files derived from ACRN retain their BSD-3-Clause notices. `src/contrib/lib9p` also retains its component-specific notices, including libixp's MIT terms. The root license does not replace those file-level licenses.
 
 ## Status
 

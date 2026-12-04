@@ -6,7 +6,11 @@ Guía de instalación paso a paso, en lenguaje sencillo: [🇬🇧](docs/install
 
 El anfitrión es FreeBSD y ejecuta bhyve. El invitado externo es un FreeBSD estándar que ejecuta su propio bhyve, es decir, el invitado interno. El hipervisor del anfitrión es `vmm-restore.ko`, compilado desde este árbol. El `/usr/sbin/bhyve` del sistema se queda donde está. El bhyve de este árbol se instala en `/usr/local/nested-vmm`.
 
-Las fuentes son los archivos del VMX anidado, más los archivos de `vmm`, `libvmmapi`, `bhyve` y `bhyvectl` con los que se compilan. Las cabeceras del núcleo y `genassym.sh` vienen del `/usr/src` del anfitrión. `src/COPYRIGHT` es la licencia FreeBSD de esas fuentes.
+Las fuentes son los archivos del VMX anidado, más los archivos de `vmm`, `libvmmapi`, `bhyve` y `bhyvectl` con los que se compilan. Las cabeceras del núcleo y `genassym.sh` vienen del `/usr/src` del anfitrión.
+
+## Licencia
+
+Los archivos propios del proyecto se ofrecen bajo BSD-2-Clause; consulta [`LICENSE`](LICENSE). Los archivos de FreeBSD conservan los avisos y términos de `src/COPYRIGHT` y de sus encabezados. Los archivos VMX derivados de ACRN conservan sus avisos BSD-3-Clause. `src/contrib/lib9p` también conserva sus avisos específicos, incluidos los términos MIT de libixp. La licencia raíz no sustituye esas licencias por archivo.
 
 > La versión de referencia es la inglesa ([README.md](README.md)). Si hay diferencias, vale esa.
 

@@ -180,7 +180,7 @@ L'image disque et le micrologiciel doivent être lisibles par cet utilisateur. L
 
 | Script | Où | Quoi |
 |---|---|---|
-| `tests/lint.sh` | partout | syntaxe shell, shellcheck, politique polkit, règles sur l'assistant et pkexec, substituts 15.1, les correctifs de sécurité ci-dessus, contrôle de privilège sur les sysctl d'état des invités, ni mode QEMU ni pilotes embarqués, pas d'italien dans les commentaires, les chaînes ou les identifiants |
+| `tests/lint.sh` | partout | syntaxe shell, shellcheck, politique polkit, règles sur l'assistant et pkexec, substituts 15.1, les correctifs de sécurité ci-dessus, contrôle de privilège sur les sysctl d'état des invités, ni mode QEMU ni pilotes embarqués |
 | `tests/syntax-15.1.sh` | Linux ou FreeBSD | `gcc -fsyntax-only` de chaque source avec un checkout de `releng/15.1` (`FREEBSD_SRC=...`, sinon il en clone un) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, après `build.sh` | les symboles du module se résolvent dans le noyau en cours, les bibliothèques sont trouvées, gestion des arguments de l'assistant |
 

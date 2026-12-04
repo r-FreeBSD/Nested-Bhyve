@@ -180,7 +180,7 @@ Das Disk-Image und die Firmware müssen für diesen Benutzer lesbar sein. Der Fi
 
 | Skript | Wo | Was |
 |---|---|---|
-| `tests/lint.sh` | überall | Shell-Syntax, shellcheck, polkit-Richtlinie, Regeln für Hilfsprogramm und pkexec, 15.1-Ersatz, die Sicherheitskorrekturen oben, Rechteprüfung bei sysctls mit Gastzustand, kein QEMU-Modus und keine enthaltenen Treiber, kein Italienisch in Kommentaren, Zeichenketten oder Bezeichnern |
+| `tests/lint.sh` | überall | Shell-Syntax, shellcheck, polkit-Richtlinie, Regeln für Hilfsprogramm und pkexec, 15.1-Ersatz, die Sicherheitskorrekturen oben, Rechteprüfung bei sysctls mit Gastzustand, kein QEMU-Modus und keine enthaltenen Treiber |
 | `tests/syntax-15.1.sh` | Linux oder FreeBSD | `gcc -fsyntax-only` jeder Quelle gegen einen Checkout von `releng/15.1` (`FREEBSD_SRC=...`, sonst klont es einen) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, nach `build.sh` | Modulsymbole sind im laufenden Kernel auflösbar, Bibliotheken werden gefunden, Argumentprüfung des Hilfsprogramms |
 

@@ -180,7 +180,7 @@ La imagen de disco y el firmware deben poder ser leídos por ese usuario. La rut
 
 | Script | Dónde | Qué |
 |---|---|---|
-| `tests/lint.sh` | en cualquier sitio | sintaxis de shell, shellcheck, política de polkit, reglas del ayudante y de pkexec, sustitutos 15.1, las correcciones de seguridad de arriba, comprobación de privilegios en los sysctl con estado de invitados, sin modo QEMU ni controladores incluidos, nada de italiano en comentarios, cadenas o identificadores |
+| `tests/lint.sh` | en cualquier sitio | sintaxis de shell, shellcheck, política de polkit, reglas del ayudante y de pkexec, sustitutos 15.1, las correcciones de seguridad de arriba, comprobación de privilegios en los sysctl con estado de invitados, sin modo QEMU ni controladores incluidos |
 | `tests/syntax-15.1.sh` | Linux o FreeBSD | `gcc -fsyntax-only` de cada fuente contra un checkout de `releng/15.1` (`FREEBSD_SRC=...`, o clona uno) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, después de `build.sh` | los símbolos del módulo se resuelven en el núcleo en ejecución, se encuentran las bibliotecas, manejo de argumentos del ayudante |
 

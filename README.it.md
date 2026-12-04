@@ -180,7 +180,7 @@ L'immagine disco e il firmware devono essere leggibili da quell'utente. Il perco
 
 | Script | Dove | Cosa |
 |---|---|---|
-| `tests/lint.sh` | ovunque | sintassi shell, shellcheck, policy polkit, regole su helper e pkexec, sostituti 15.1, le correzioni di sicurezza sopra, controllo dei privilegi sui sysctl con stato dei guest, niente modalità QEMU né driver inclusi, niente italiano in commenti, stringhe o identificatori |
+| `tests/lint.sh` | ovunque | sintassi shell, shellcheck, policy polkit, regole su helper e pkexec, sostituti 15.1, le correzioni di sicurezza sopra, controllo dei privilegi sui sysctl con stato dei guest, niente modalità QEMU né driver inclusi |
 | `tests/syntax-15.1.sh` | Linux o FreeBSD | `gcc -fsyntax-only` di ogni sorgente contro un checkout di `releng/15.1` (`FREEBSD_SRC=...`, oppure ne clona uno) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, dopo `build.sh` | i simboli del modulo si risolvono nel kernel in esecuzione, le librerie si trovano, gestione degli argomenti dell'helper |
 

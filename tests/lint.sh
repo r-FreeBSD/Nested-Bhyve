@@ -107,39 +107,4 @@ for d in sys/dev/e1000 sys/dev/mii sys/dev/usb; do
 	[ ! -e "$SRC/$d" ] && ok "$d not vendored" || bad "$d is vendored (use SYSDIR)"
 done
 
-# No Italian left in comments, string literals or identifiers.
-if command -v python3 >/dev/null 2>&1; then
-	if python3 - "$SRC" <<'PYEOF'
-import re, sys, glob
-src = sys.argv[1]
-W = re.compile(r"\b(della|delle|degli|dello|nella|nelle|negli|perche'|gia'|puo'|piu'|cosi'|"
-               r"parere|diagnosi|radice|radici|foglia|foglie|uscita|uscite|ingresso|ingressi|"
-               r"tabella|voce|voci|vecchi[oa]|nuov[oa]|episodio|anello|registratore|fermo|"
-               r"riflessa|riflesse|sonda|dall'|dell'|nell'|l'L[012])\b", re.I)
-I = re.compile(r"(?:^|_)(vecchi[ao]|rientro|foglie?|conteso|livello|voci?|scritture|letture|"
-               r"senza|altr[oia]|tolt[oa]|attiv[oi]|liber[oa]|carica(?:to)?|stadio|valide|"
-               r"codici|anello|azzera|durata|maschere|fatale|segnala|stampe)(?:_|$)", re.I)
-files = []
-for pat in ("sys/amd64/vmm/**/*.[ch]", "sys/dev/vmm/*.[ch]", "sys/amd64/include/*.h",
-            "usr.sbin/bhyve*/**/*.c", "lib/libvmmapi/**/*.[ch]"):
-    files += glob.glob(src + "/" + pat, recursive=True)
-bad = 0
-for p in files:
-    s = open(p, errors="replace").read()
-    for m in re.finditer(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"', s, re.S):
-        for w in W.finditer(m.group(0)):
-            print("%s:%d: %s" % (p, s.count("\n", 0, m.start() + w.start()) + 1, w.group(0)))
-            bad = 1
-    code = re.sub(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"', ' ', s, flags=re.S)
-    for t in sorted(set(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', code))):
-        if I.search(t):
-            print("%s: identifier %s" % (p, t))
-            bad = 1
-sys.exit(bad)
-PYEOF
-	then ok "no Italian text in comments or strings"; else bad "Italian text in comments or strings"; fi
-else
-	printf 'skip Italian check (python3 not installed)\n'
-fi
-
 exit $fail

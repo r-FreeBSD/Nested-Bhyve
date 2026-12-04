@@ -178,7 +178,7 @@ The disk image and firmware must be readable by that user. The firmware path is 
 
 | Script | Where | What |
 |---|---|---|
-| `tests/lint.sh` | anywhere | shell syntax, shellcheck, polkit policy, helper and pkexec rules, 15.1 substitutes, the security fixes above, privilege checks on guest-state sysctls, no QEMU mode or vendored drivers, no Italian in comments, strings or identifiers |
+| `tests/lint.sh` | anywhere | shell syntax, shellcheck, polkit policy, helper and pkexec rules, 15.1 substitutes, the security fixes above, privilege checks on guest-state sysctls, no QEMU mode or vendored drivers |
 | `tests/syntax-15.1.sh` | Linux or FreeBSD | `gcc -fsyntax-only` of every source against a `releng/15.1` checkout (`FREEBSD_SRC=...`, or it clones one) |
 | `tests/freebsd/check-stage.sh` | FreeBSD 15.1, after `build.sh` | module symbols resolve in the running kernel, libraries resolve, helper argument handling |
 

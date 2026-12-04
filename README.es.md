@@ -6,7 +6,11 @@ Guía de instalación paso a paso, en lenguaje sencillo: [🇬🇧](docs/install
 
 El anfitrión es FreeBSD y ejecuta bhyve. El invitado externo es un FreeBSD estándar que ejecuta su propio bhyve, es decir, el invitado interno. El hipervisor del anfitrión es `vmm-restore.ko`, compilado desde este árbol. El `/usr/sbin/bhyve` del sistema se queda donde está. El bhyve de este árbol se instala en `/usr/local/nested-vmm`.
 
-Las fuentes son los archivos del VMX anidado, más los archivos de `vmm`, `libvmmapi`, `bhyve` y `bhyvectl` con los que se compilan. Las cabeceras del núcleo y `genassym.sh` vienen del `/usr/src` del anfitrión. `src/COPYRIGHT` es la licencia FreeBSD de esas fuentes.
+Las fuentes son los archivos del VMX anidado, más los archivos de `vmm`, `libvmmapi`, `bhyve` y `bhyvectl` con los que se compilan. Las cabeceras del núcleo y `genassym.sh` vienen del `/usr/src` del anfitrión.
+
+## Licencia
+
+Los archivos propios del proyecto se ofrecen bajo BSD-2-Clause; consulta [`LICENSE`](LICENSE). Los archivos de FreeBSD conservan los avisos y términos de `src/COPYRIGHT` y de sus encabezados. Los archivos VMX derivados de ACRN conservan sus avisos BSD-3-Clause. `src/contrib/lib9p` también conserva sus avisos específicos, incluidos los términos MIT de libixp. La licencia raíz no sustituye esas licencias por archivo.
 
 > La versión de referencia es la inglesa ([README.md](README.md)). Si hay diferencias, vale esa.
 
@@ -22,6 +26,12 @@ Las fuentes son los archivos del VMX anidado, más los archivos de `vmm`, `libvm
 | Otro nivel de invitado (L3) | No funciona en la prueba: al iniciarlo, el kernel del primer invitado FreeBSD anidado se bloqueó antes de iniciar el firmware. |
 
 **Uso esperado:** La configuración objetivo es un anfitrión FreeBSD real con un invitado FreeBSD externo que ejecuta su propio invitado bhyve. El primer invitado anidado arrancó en nuestra prueba de FreeBSD virtualizado, por lo que se espera que esta configuración funcione en un anfitrión FreeBSD compatible sobre hardware real; aún no se ha verificado allí. El intento adicional de L3 no forma parte de ese resultado esperado y sigue sin verificarse: en la prueba bloqueó el kernel del invitado. Se requiere Intel VT-x, EPT y unrestricted guest.
+
+## Origen y alcance
+
+Este trabajo comenzó a partir del código de bhyve anidado publicado por Marietto2008. El repositorio enlazado [bhyve-nested-strumenti](https://github.com/Marietto2008/bhyve-nested-strumenti) contiene principalmente herramientas de reproducción y documentación; sus notas de procedencia identifican la rama complementaria [`freebsd-src` `vmm-nested-16`](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), en el commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), como referencia del código del kernel y bhyve.
+
+Ese código apuntaba a una instantánea de desarrollo de FreeBSD `main` con `__FreeBSD_version` 1600028, descrita como 16-CURRENT. No era una versión oficial FreeBSD 16.0. El proyecto original también abarcaba Windows, Hyper-V, WSL2, invitados Linux y un acelerador QEMU. Este repositorio eliminó esos objetivos y adaptó el código a FreeBSD 15.1-RELEASE, la [versión de producción más reciente](https://www.freebsd.org/releases/) al 2026-12-03. Su alcance se limita a FreeBSD y bhyve: un anfitrión FreeBSD e invitados FreeBSD anidados. No incluye el acelerador QEMU ni las rutas de Windows, Linux o WSL2.
 
 ### Cambios para que compile contra la 15.1
 

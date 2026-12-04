@@ -6,7 +6,11 @@ Guide d'installation pas à pas, en langage simple : [🇬🇧](docs/install-en.
 
 L'hôte est FreeBSD et exécute bhyve. L'invité externe est un FreeBSD standard qui exécute son propre bhyve, c'est-à-dire l'invité interne. L'hyperviseur de l'hôte est `vmm-restore.ko`, compilé à partir de cette arborescence. Le `/usr/sbin/bhyve` du système reste en place. Le bhyve de cette arborescence s'installe dans `/usr/local/nested-vmm`.
 
-Les sources sont les fichiers du VMX imbriqué, plus les fichiers de `vmm`, `libvmmapi`, `bhyve` et `bhyvectl` avec lesquels ils sont compilés. Les en-têtes du noyau et `genassym.sh` viennent du `/usr/src` de l'hôte. `src/COPYRIGHT` est la licence FreeBSD de ces sources.
+Les sources sont les fichiers du VMX imbriqué, plus les fichiers de `vmm`, `libvmmapi`, `bhyve` et `bhyvectl` avec lesquels ils sont compilés. Les en-têtes du noyau et `genassym.sh` viennent du `/usr/src` de l'hôte.
+
+## Licence
+
+Les fichiers créés pour ce projet sont sous licence BSD-2-Clause ; voir [`LICENSE`](LICENSE). Les fichiers FreeBSD importés conservent les avis et conditions de `src/COPYRIGHT` et de leurs en-têtes. Les fichiers VMX dérivés d'ACRN conservent leurs avis BSD-3-Clause. `src/contrib/lib9p` conserve aussi ses avis propres, y compris les conditions MIT de libixp. La licence à la racine ne remplace pas ces licences par fichier.
 
 > La version de référence est la version anglaise ([README.md](README.md)). En cas de différence, c'est elle qui fait foi.
 
@@ -22,6 +26,12 @@ Les sources sont les fichiers du VMX imbriqué, plus les fichiers de `vmm`, `lib
 | Niveau imbriqué supplémentaire (L3) | Échec du test : son lancement a fait planter le noyau du premier invité FreeBSD imbriqué avant le démarrage du micrologiciel. |
 
 **Utilisation prévue :** la configuration cible est un vrai hôte FreeBSD exécutant un invité FreeBSD externe, qui lance ensuite son propre invité bhyve. Le premier invité imbriqué a démarré dans notre test FreeBSD virtualisé ; cette configuration est donc censée fonctionner sur un hôte FreeBSD compatible sur matériel réel, mais cela n’a pas encore été vérifié. L’essai supplémentaire L3 ne fait pas partie de ce résultat attendu et reste non vérifié : il a fait planter le noyau de l’invité pendant notre test. Intel VT-x, EPT et unrestricted guest sont requis.
+
+## Origine et périmètre
+
+Ce travail est parti du code bhyve imbriqué publié par Marietto2008. Le dépôt lié [bhyve-nested-strumenti](https://github.com/Marietto2008/bhyve-nested-strumenti) contient surtout les outils de reproduction et la documentation ; ses notes de provenance désignent la branche complémentaire [`freebsd-src` `vmm-nested-16`](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), au commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), comme référence du code noyau et de bhyve.
+
+Cette source visait un instantané de développement de FreeBSD `main` avec `__FreeBSD_version` 1600028, appelé 16-CURRENT. Ce n’était pas une version officielle FreeBSD 16.0. Le projet d’origine couvrait aussi Windows, Hyper-V, WSL2, les invités Linux et un accélérateur QEMU. Ce dépôt a retiré ces objectifs et adapté le code à FreeBSD 15.1-RELEASE, la [version de production la plus récente](https://www.freebsd.org/releases/) au 2026-12-03. Son périmètre se limite à FreeBSD et bhyve : un hôte FreeBSD et des invités FreeBSD imbriqués. Il ne contient pas l’accélérateur QEMU ni les chemins Windows, Linux ou WSL2.
 
 ### Modifications pour compiler avec la 15.1
 

@@ -6,7 +6,11 @@ Step-by-step install guide in plain language: [🇬🇧](docs/install-en.md) · 
 
 The host is FreeBSD. It runs bhyve. The outer guest is stock FreeBSD and runs its own bhyve, which is the inner guest. The host hypervisor is `vmm-restore.ko` built from this tree. Stock `/usr/sbin/bhyve` is left in place. This tree's bhyve is installed under `/usr/local/nested-vmm`.
 
-The sources are the nested VMX files plus the `vmm`, `libvmmapi`, `bhyve`, and `bhyvectl` files they compile with. Kernel headers and `genassym.sh` come from the host's `/usr/src`. `src/COPYRIGHT` is the FreeBSD license for those sources.
+The sources are the nested VMX files plus the `vmm`, `libvmmapi`, `bhyve`, and `bhyvectl` files they compile with. Kernel headers and `genassym.sh` come from the host's `/usr/src`.
+
+## License
+
+Project-authored files are licensed under BSD-2-Clause; see [`LICENSE`](LICENSE). Imported FreeBSD files retain the notices and terms in `src/COPYRIGHT` and their file headers. The nested VMX files derived from ACRN retain their BSD-3-Clause notices. `src/contrib/lib9p` also retains its component-specific notices, including libixp's MIT terms. The root license does not replace those file-level licenses.
 
 ## Status
 
@@ -20,6 +24,12 @@ The sources are the nested VMX files plus the `vmm`, `libvmmapi`, `bhyve`, and `
 | Further nested guest (L3) | Not working in the test: starting it crashed the first nested FreeBSD guest in the kernel before firmware started. |
 
 **Expected use:** The target setup is a real FreeBSD host running an outer FreeBSD guest, which then runs its own bhyve guest. The first nested guest booted in our virtualized FreeBSD test, so this intended setup is expected to work on a compatible bare-metal FreeBSD host, but it has not yet been verified there. The extra L3 attempt is not part of that expected result and remains unsupported/unverified; it crashed the guest kernel in our test. A FreeBSD host with Intel VT-x, EPT, and unrestricted guest support is required.
+
+## Source and scope
+
+This work started from the nested bhyve code published by Marietto2008. The linked [bhyve-nested-strumenti repository](https://github.com/Marietto2008/bhyve-nested-strumenti) is primarily its reproduction tools and documentation; its provenance notes identify the companion [`freebsd-src` `vmm-nested-16` branch](https://github.com/Marietto2008/freebsd-src/tree/vmm-nested-16), at commit [`ec105b0`](https://github.com/Marietto2008/freebsd-src/commit/ec105b041f7283b7a015c48b3ec9495bf7ec6b83), as the kernel/bhyve source reference.
+
+That source targeted a FreeBSD `main` development snapshot with `__FreeBSD_version` 1600028, described as 16-CURRENT. It was not an official FreeBSD 16.0 release. The original project also covered Windows, Hyper-V, WSL2, Linux guests, and a QEMU accelerator. This repository has removed those targets and adapted the code to FreeBSD 15.1-RELEASE, which was the [latest production release](https://www.freebsd.org/releases/) as of 2026-12-03. Its scope is FreeBSD and bhyve only: a FreeBSD host and FreeBSD nested guests. It does not include the QEMU accelerator or the Windows, Linux, or WSL2 paths.
 
 ### Changes made so it compiles against 15.1
 
